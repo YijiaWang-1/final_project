@@ -2,3 +2,5 @@
 .Rhistory
 .RData
 .Ruserdata
+/data/requests_clean.rds
+.DS_Store
