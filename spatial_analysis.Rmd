@@ -826,3 +826,143 @@ Parking & Transportation remained the largest category, with a relatively stable
 Among the smaller categories, the proportion of Water & Sewer requests gradually increased, while Animals & Environmental Health showed a gradual decline.
 
 Overall, the composition of NYC 311 requests remained relatively stable across the three years, although several categories experienced noticeable changes. These results represent changes in relative proportions rather than absolute request volumes and should not be interpreted as direct evidence of changes in the underlying frequency of urban problems.
+
+# Service Request Closure Analysis
+
+## Distribution of Closure Time by Borough and Year
+### graph 6
+```{r closure_data_check}
+analysis_df |>
+  count(closure_analysis_eligible)
+
+summary(analysis_df$closure_hours_valid)
+```
+```{r closure_time_summary}
+analysis_df |>
+  filter(
+    closure_analysis_eligible == TRUE,
+    !is.na(closure_hours_valid)
+  ) |>
+  summarise(
+    n_requests = n(),
+    min_hours = min(closure_hours_valid),
+    median_hours = median(closure_hours_valid),
+    mean_hours = mean(closure_hours_valid),
+    p90 = quantile(closure_hours_valid, 0.90),
+    p95 = quantile(closure_hours_valid, 0.95),
+    p99 = quantile(closure_hours_valid, 0.99),
+    max_hours = max(closure_hours_valid)
+  ) |>
+  print(width = Inf)
+```
+```{r closure_data_preparation}
+closure_df =
+  analysis_df |>
+  filter(
+    closure_analysis_eligible == TRUE,
+    !is.na(closure_hours_valid),
+    is.finite(closure_hours_valid),
+    closure_hours_valid >= 0,
+    borough %in% c(
+      "BRONX",
+      "BROOKLYN",
+      "MANHATTAN",
+      "QUEENS",
+      "STATEN ISLAND"
+    ),
+    year %in% 2024:2026,
+    complete_month == TRUE,
+    month %in% 1:10
+  ) |>
+  select(
+    year,
+    borough,
+    closure_hours_valid
+  ) |>
+  mutate(
+    borough = str_to_title(borough),
+    year = factor(year)
+  )
+```
+
+```{r closure_borough_summary}
+closure_summary =
+  closure_df |>
+  group_by(year, borough) |>
+  summarise(
+    n_requests = n(),
+    mean_hours = mean(closure_hours_valid),
+    median_hours = median(closure_hours_valid),
+    q1 = quantile(closure_hours_valid, 0.25),
+    q3 = quantile(closure_hours_valid, 0.75),
+    .groups = "drop"
+  )
+
+closure_summary |>
+  print(n = Inf, width = Inf)
+```
+
+Closure time was measured in hours between request creation and closure. Only records classified as eligible for closure analysis were included. To ensure more comparable seasonal coverage across years, the analysis was restricted to requests created between January and October. Because closure times were strongly right-skewed and included zero-hour observations, a log1p transformation was applied to improve visualization. Outlier points were hidden for readability but were retained in the underlying analysis.
+
+```{r closure_boxplot, fig.width=12, fig.height=5}
+closure_df |>
+  ggplot(
+    aes(
+      x = closure_hours_valid,
+      y = borough
+    )
+  ) +
+  geom_boxplot(
+    fill = "#69D2F2",
+    color = "#075778",
+    alpha = 0.85,
+    width = 0.55,
+    outlier.shape = NA,
+    linewidth = 0.5
+  ) +
+  facet_wrap(
+    ~year,
+    nrow = 1
+  ) +
+  scale_x_continuous(
+    trans = "log1p",
+    breaks = c(0, 1, 6, 24, 168, 720, 8760),
+    labels = c(
+      "0", "1h", "6h", "1d",
+      "1w", "30d", "1yr"
+    )
+  ) +
+  labs(
+    title = "Distribution of 311 Request Closure Time",
+    subtitle = "By Borough | January–October of Each Year",
+    x = "Time to Closure (log1p scale)",
+    y = NULL,
+    caption = "Eligible requests only. Outlier points are not displayed."
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 18
+    ),
+    plot.subtitle = element_text(size = 11),
+    strip.text = element_text(
+      face = "bold",
+      size = 14
+    ),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.y = element_blank(),
+    panel.spacing = grid::unit(1, "cm"),
+    axis.text.x = element_text(size = 9)
+  )
+```
+
+The distribution of closure times varied across boroughs and years. Queens consistently had the shortest median closure time, ranging from 3.88 to 5.31 hours. In contrast, Staten Island and the Bronx generally had longer median closure times.
+
+Manhattan showed a continuous increase in median closure time, from 6.98 hours in 2024 to 8.11 hours in 2025 and 10.30 hours in 2026, representing an increase of approximately 47.6% between 2024 and 2026.
+
+Compared with 2025, median closure times increased in four of the five boroughs in 2026, while Staten Island experienced a decrease from 13.9 to 11.7 hours.
+
+Interestingly, although Brooklyn had the highest overall request volume, it did not have the longest median closure time. This suggests that request volume alone may not explain differences in closure times across boroughs.
+
+These findings should be interpreted with caution, as complaint types, case complexity, agency responsibilities, and differences in available follow-up time may influence closure times. In particular, requests created in 2026 had a shorter observation period, and unresolved requests were excluded from the closure time analysis.
