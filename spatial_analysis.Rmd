@@ -8,6 +8,8 @@ output: html_document
 ```{r setup, include=FALSE}
 library(tidyverse)
 library(plotly)
+library(sf)
+library(leaflet)
 
 knitr::opts_chunk$set(
   message = FALSE,
@@ -412,4 +414,252 @@ borough_summary |>
 Among the 10,531,510 service requests in our dataset, 8,975 (0.085%) had missing borough information and were excluded from the borough-level analysis. Brooklyn had the highest number of 311 service requests, with approximately 3.20 million requests (30.4%), followed by Queens (24.3%), the Bronx (21.4%), and Manhattan (20.1%). Staten Island had the lowest number of requests, accounting for approximately 3.8% of all requests with known borough information.
 
 These results show considerable differences in request volume across the five boroughs. However, a higher number of requests does not necessarily indicate poorer public services, as population size, population density, and residents' reporting behavior may also influence the observed distribution.
+
+
+
+## Geographic Distribution of Requests by ZIP Code
+### graph 3
+
+```{r zip_summary}
+zip_summary =
+  analysis_df |>
+  count(incident_zip, name = "n_requests") |>
+  filter(!is.na(incident_zip)) |>
+  arrange(desc(n_requests))
+
+head(zip_summary, 10)
+
+dim(zip_summary)
+```
+
+```{r zip_missing_check}
+analysis_df |>
+  summarize(
+    total_requests = n(),
+    missing_zip = sum(is.na(incident_zip)),
+    valid_zip = sum(!is.na(incident_zip)),
+    missing_percentage =
+      mean(is.na(incident_zip)) * 100
+  )
+```
+
+```{r load_zip_boundaries}
+nyc_zcta =
+  st_read(
+    "geo_data/nyc_zcta.geojson",
+    quiet = TRUE
+  )
+
+dim(nyc_zcta)
+
+names(nyc_zcta)
+
+head(st_drop_geometry(nyc_zcta))
+
+st_crs(nyc_zcta)
+```
+
+```{r check_zip_boundaries, fig.width=8, fig.height=8}
+ggplot(nyc_zcta) +
+  geom_sf(
+    fill = "#69D2F2",
+    color = "white",
+    linewidth = 0.2
+  ) +
+  labs(
+    title = "NYC ZIP Code Tabulation Areas"
+  ) +
+  theme_void()
+```
+
+```{r prepare_zip_boundaries}
+nyc_zip_sf =
+  nyc_zcta |>
+  select(zcta5) |>
+  rename(incident_zip = zcta5) |>
+  mutate(incident_zip = as.character(incident_zip)) |>
+  st_transform(crs = 4326)
+
+nyc_zip_sf |>
+  st_drop_geometry() |>
+  count(incident_zip) |>
+  filter(n > 1)
+```
+
+```{r merge_zip_data}
+zip_map_df =
+  nyc_zip_sf |>
+  left_join(zip_summary, by = "incident_zip")
+
+zip_map_df |>
+  st_drop_geometry() |>
+  head(10)
+```
+
+
+```{r zip_matching_check}
+zip_keys =
+  nyc_zip_sf |>
+  st_drop_geometry() |>
+  distinct(incident_zip)
+
+unmatched_zip =
+  zip_summary |>
+  anti_join(zip_keys, by = "incident_zip")
+
+matching_summary =
+  tibble(
+    total_requests = nrow(analysis_df),
+    requests_with_zip = sum(zip_summary$n_requests),
+    missing_zip_requests =
+      total_requests - requests_with_zip,
+    unmatched_requests = sum(unmatched_zip$n_requests),
+    matched_requests =
+      requests_with_zip - unmatched_requests,
+    matched_percentage =
+      matched_requests / total_requests * 100
+  )
+
+knitr::kable(matching_summary, digits = 2)
+
+head(unmatched_zip, 10)
+```
+To examine the geographic distribution of NYC 311 service requests at a more detailed level, we aggregated request counts by ZIP code and matched them with ZIP Code Tabulation Area (ZCTA) boundaries obtained from NYC Open Data.
+
+The spatial data were processed using the sf package, and an interactive choropleth map was developed using Leaflet. Each geographic area was colored according to its total request volume, with darker shades representing higher numbers of requests. Users can zoom, navigate the map, and view request counts for individual ZIP codes.
+
+
+```{r interactive_zip_map, include=FALSE}
+zip_palette =
+  colorNumeric(
+    palette = c(
+      "#C5EEFF",
+      "#82DFFF",
+      "#36C9FF",
+      "#009FE3",
+      "#006BA6",
+      "#003D66"
+    ),
+    domain = zip_map_df$n_requests,
+    na.color = "#D3D3D3"
+  )
+
+nyc_map =
+  leaflet(
+    zip_map_df,
+    width = "100%",
+    height = "600px"
+  ) |>
+  addTiles(
+  urlTemplate = paste0(
+    "https://basemap.nationalmap.gov/",
+    "arcgis/rest/services/USGSTopo/",
+    "MapServer/tile/{z}/{y}/{x}"
+  ),
+  attribution = "USGS The National Map",
+  options = tileOptions(opacity = 0.45)
+) |>
+  addPolygons(
+    fillColor = ~zip_palette(n_requests),
+    fillOpacity = 0.85,
+    color = "#FFFFFF",
+    weight = 0.8,
+    
+    label = ~paste0(
+      "ZIP Code: ", incident_zip,
+      " | Requests: ",
+      if_else(
+        is.na(n_requests),
+        "No matched records",
+        scales::comma(n_requests)
+      )
+    ),
+    
+    popup = ~paste0(
+      "<b>ZIP Code:</b> ", incident_zip,
+      "<br><b>Total 311 Requests:</b> ",
+      if_else(
+        is.na(n_requests),
+        "No matched records",
+        scales::comma(n_requests)
+      )
+    ),
+    
+    highlightOptions = highlightOptions(
+      weight = 2,
+      color = "#075778",
+      fillOpacity = 0.95,
+      bringToFront = TRUE
+    )
+  ) |>
+  addLegend(
+    position = "bottomright",
+    pal = zip_palette,
+    values = ~n_requests,
+    title = "311 Requests",
+    opacity = 0.8,
+    na.label = "NA",
+    bins = 5,
+    labFormat = labelFormat(
+      transform = function(x) x / 1000,
+      suffix = "k",
+      digits = 0
+    )
+  ) |>
+  fitBounds(
+    lng1 = st_bbox(zip_map_df)[["xmin"]],
+    lat1 = st_bbox(zip_map_df)[["ymin"]],
+    lng2 = st_bbox(zip_map_df)[["xmax"]],
+    lat2 = st_bbox(zip_map_df)[["ymax"]]
+  ) |>
+  htmlwidgets::onRender(
+    "function(el, x) {
+      el.style.backgroundColor = '#F5FAFD';
+    }"
+  )
+htmlwidgets::saveWidget(
+  nyc_map,
+  file = "nyc_311_map.html",
+  selfcontained = TRUE
+)
+```
+
+
+<iframe
+  src="nyc_311_map.html"
+  width="100%"
+  height="650"
+  style="border: none;"
+  title="Interactive NYC 311 Request Map">
+</iframe>
+
+
+
+```{r top_zip_requests}
+top_zip_requests =
+  zip_map_df |>
+  st_drop_geometry() |>
+  filter(!is.na(n_requests)) |>
+  arrange(desc(n_requests)) |>
+  slice_head(n = 10)
+
+knitr::kable(
+  top_zip_requests,
+  col.names = c(
+    "ZIP Code",
+    "Number of Requests"
+  ),
+  format.args = list(big.mark = ","),
+  caption = "Top 10 ZIP Codes by 311 Request Volume"
+)
+```
+
+Of the 10,531,510 service requests in the dataset, 10,429,374 (99.03%) were successfully matched to geographic boundaries. A total of 95,485 requests had missing ZIP code information, while 6,651 requests had ZIP codes that could not be matched to the available boundaries.
+
+The geographic distribution reveals notable differences in request volume across NYC. ZIP code 10466 in the Bronx had the highest number of requests, with 278,812 records, followed by ZIP code 11226 in Brooklyn with 165,246 requests.
+
+Interestingly, although Brooklyn had the highest overall request volume at the borough level, eight of the ten ZIP codes with the highest request counts were located in the Bronx. This finding highlights the importance of examining geographic patterns at different spatial scales, as borough-level summaries may overlook areas with particularly high request volumes.
+
+However, these counts were not adjusted for population size or population density. Differences in reporting behavior may also influence the observed geographic patterns. Additionally, ZCTAs are geographic approximations of postal ZIP codes and may not perfectly represent postal delivery areas.
+
 
