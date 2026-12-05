@@ -1,0 +1,207 @@
+
+---
+title: "Spatial Analysis of NYC 311 Requests"
+author: "Yuxuan Wang"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+library(tidyverse)
+library(plotly)
+
+knitr::opts_chunk$set(
+  message = FALSE,
+  warning = FALSE,
+  fig.width = 10,
+  fig.height = 6
+)
+```
+
+# Introduction
+
+This section explores the spatial distribution of NYC 311 service requests from January 2024 to November 2026. We examine differences in request volume, complaint types, and geographic patterns across the five boroughs of New York City.
+
+# Data Preparation
+
+```{r load_data}
+analysis_df =
+  readRDS("data/requests_clean.rds") |>
+  select(
+    unique_key,
+    created_day,
+    year,
+    month,
+    complete_month,
+    borough,
+    complaint_type,
+    request_group,
+    incident_zip,
+    longitude,
+    latitude,
+    closure_hours_valid,
+    closure_analysis_eligible
+  )
+```
+
+
+```{r data_check}
+dim(analysis_df)
+
+names(analysis_df)
+
+analysis_df |>
+  count(borough, sort = TRUE)
+```
+
+# Temporal Analysis
+
+## Monthly Request Trends by Year
+
+```{r monthly_summary}
+monthly_summary =
+  analysis_df |>
+  filter(complete_month, year %in% 2024:2026) |>
+  count(year, month, name = "n_requests") |>
+  arrange(year, month)
+
+print(monthly_summary, n = 34)
+```
+
+```{r monthly_trend_plot}
+monthly_plot =
+  monthly_summary |>
+  mutate(year = factor(year)) |>
+  ggplot(
+    aes(
+      x = month,
+      y = n_requests,
+      color = year,
+      group = year,
+      text = paste0(
+        "Year: ", year,
+        "\nMonth: ", month.name[month],
+        "\nRequests: ", scales::comma(n_requests)
+      )
+    )
+  ) +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 1.8) +
+  scale_x_continuous(
+    breaks = 1:12,
+    labels = month.abb
+  ) +
+  scale_y_continuous(
+    labels = scales::label_comma()
+  ) +
+  scale_color_manual(
+    values = c(
+      "2024" = "#69D2F2",
+      "2025" = "#075778",
+      "2026" = "#BF5540"
+    )
+  ) +
+  labs(
+    title = "Monthly Trends in NYC 311 Requests",
+    subtitle = "Complete months from 2024 to 2026",
+    x = NULL,
+    y = "Number of Service Requests",
+    color = "Year",
+    caption = "Source: NYC 311 Service Requests"
+  ) +
+  theme_minimal() +
+  theme(
+  plot.title = element_text(face = "bold", size = 12),
+  plot.subtitle = element_text(size = 9),
+  axis.title = element_text(size = 10),
+  axis.text = element_text(size = 9),
+  legend.title = element_text(size = 10),
+  legend.text = element_text(size = 9),
+  legend.position = "bottom",
+  plot.caption = element_text(size = 8),
+  panel.grid.minor = element_blank()
+)
+
+ggplotly(monthly_plot, tooltip = "text") |>
+  plotly::layout(
+    title = list(font = list(size = 16)),
+    xaxis = list(
+      title = list(text = ""),
+      tickfont = list(size = 10)
+    ),
+    yaxis = list(
+      title = list(font = list(size = 12)),
+      tickfont = list(size = 10)
+    ),
+    legend = list(
+      orientation = "h",
+      x = 0.5,
+      xanchor = "center",
+      y = -0.18,
+      font = list(size = 10)
+    ),
+    margin = list(l = 85, r = 30, t = 60, b = 80)
+  )
+```
+
+The monthly trends show variations in NYC 311 service requests across the three years. In general, request volumes in 2026 were higher than those in 2024 and 2025 during comparable months. Both 2024 and 2025 experienced a noticeable decline in February, while the lowest monthly request volume in 2026 occurred in April. These patterns suggest possible seasonal variation in service requests, although differences in the number of days per month may also influence monthly totals.
+
+Since the dataset ends on November 9, 2026, only complete months were included in this analysis. Therefore, the 2026 trend covers January through October.
+
+
+
+## Borough-Level Request Distribution
+```{r borough_summary}
+borough_summary =
+  analysis_df |>
+  count(borough, name = "n_requests") |>
+  filter(!is.na(borough)) |>
+  mutate(
+    borough = str_to_title(borough),
+    proportion = n_requests / sum(n_requests)
+  ) |>
+  arrange(desc(n_requests))
+
+borough_summary
+```
+
+### graph 2 Total Requests by Borough
+```{r borough_plot}
+borough_summary |>
+  ggplot(
+    aes(
+      x = reorder(borough, n_requests),
+      y = n_requests
+    )
+  ) +
+  geom_col(fill = "#6BD4FF", width = 0.65) +
+  geom_text(
+    aes(label = scales::percent(proportion, accuracy = 0.1)),
+    hjust = -0.2,
+    size = 4
+  ) +
+  coord_flip() +
+  scale_y_continuous(
+    labels = scales::label_comma(),
+    expand = expansion(mult = c(0, 0.15))
+  ) +
+  labs(
+    title = "Distribution of 311 Requests by Borough",
+    subtitle = "January 2024 – November 2026",
+    x = NULL,
+    y = "Number of Service Requests",
+    caption = "Source: NYC 311 Service Requests"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold", size = 16),
+    plot.subtitle = element_text(size = 12),
+    axis.text = element_text(size = 11),
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank()
+  )
+```
+
+Among the 10,531,510 service requests in our dataset, 8,975 (0.085%) had missing borough information and were excluded from the borough-level analysis. Brooklyn had the highest number of 311 service requests, with approximately 3.20 million requests (30.4%), followed by Queens (24.3%), the Bronx (21.4%), and Manhattan (20.1%). Staten Island had the lowest number of requests, accounting for approximately 3.8% of all requests with known borough information.
+
+These results show considerable differences in request volume across the five boroughs. However, a higher number of requests does not necessarily indicate poorer public services, as population size, population density, and residents' reporting behavior may also influence the observed distribution.
+

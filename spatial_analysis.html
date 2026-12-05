@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+
+<meta name="author" content="Yuxuan Wang" />
+
+
+<title>Spatial Analysis of NYC 311 Requests</title>
+
+<script src="site_libs/header-attrs-2.32/header-attrs.js"></script>
+<script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="site_libs/bootstrap-3.3.5/css/bootstrap.min.css" rel="stylesheet" />
+<script src="site_libs/bootstrap-3.3.5/js/bootstrap.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/html5shiv.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/respond.min.js"></script>
+<style>h1 {font-size: 34px;}
+       h1.title {font-size: 38px;}
+       h2 {font-size: 30px;}
+       h3 {font-size: 24px;}
+       h4 {font-size: 18px;}
+       h5 {font-size: 16px;}
+       h6 {font-size: 12px;}
+       code {color: inherit; background-color: rgba(0, 0, 0, 0.04);}
+       pre:not([class]) { background-color: white }</style>
+<script src="site_libs/jqueryui-1.13.2/jquery-ui.min.js"></script>
+<link href="site_libs/tocify-1.9.1/jquery.tocify.css" rel="stylesheet" />
+<script src="site_libs/tocify-1.9.1/jquery.tocify.js"></script>
+<script src="site_libs/navigation-1.1/tabsets.js"></script>
+<link href="site_libs/highlightjs-9.12.0/default.css" rel="stylesheet" />
+<script src="site_libs/highlightjs-9.12.0/highlight.js"></script>
+<link href="site_libs/htmltools-fill-0.5.9/fill.css" rel="stylesheet" />
+<script src="site_libs/htmlwidgets-1.6.4/htmlwidgets.js"></script>
+<script src="site_libs/plotly-binding-4.12.1/plotly.js"></script>
+<script src="site_libs/typedarray-0.1/typedarray.min.js"></script>
+<link href="site_libs/crosstalk-1.2.2/css/crosstalk.min.css" rel="stylesheet" />
+<script src="site_libs/crosstalk-1.2.2/js/crosstalk.min.js"></script>
+<link href="site_libs/plotly-htmlwidgets-css-2.25.2/plotly-htmlwidgets.css" rel="stylesheet" />
+<script src="site_libs/plotly-main-2.25.2/plotly-latest.min.js"></script>
+<link href="site_libs/font-awesome-6.5.2/css/all.min.css" rel="stylesheet" />
+<link href="site_libs/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet" />
+
+<style type="text/css">
+  code{white-space: pre-wrap;}
+  span.smallcaps{font-variant: small-caps;}
+  span.underline{text-decoration: underline;}
+  div.column{display: inline-block; vertical-align: top; width: 50%;}
+  div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+  ul.task-list{list-style: none;}
+    </style>
+
+<style type="text/css">code{white-space: pre;}</style>
+<script type="text/javascript">
+if (window.hljs) {
+  hljs.configure({languages: []});
+  hljs.initHighlightingOnLoad();
+  if (document.readyState && document.readyState === "complete") {
+    window.setTimeout(function() { hljs.initHighlighting(); }, 0);
+  }
+}
+</script>
+
+
+
+
+
+
+<link rel="stylesheet" href="styles.css" type="text/css" />
+
+
+
+<style type = "text/css">
+.main-container {
+  max-width: 940px;
+  margin-left: auto;
+  margin-right: auto;
+}
+img {
+  max-width:100%;
+}
+.tabbed-pane {
+  padding-top: 12px;
+}
+.html-widget {
+  margin-bottom: 20px;
+}
+button.code-folding-btn:focus {
+  outline: none;
+}
+summary {
+  display: list-item;
+}
+details > summary > p:only-child {
+  display: inline;
+}
+pre code {
+  padding: 0;
+}
+</style>
+
+
+<style type="text/css">
+.dropdown-submenu {
+  position: relative;
+}
+.dropdown-submenu>.dropdown-menu {
+  top: 0;
+  left: 100%;
+  margin-top: -6px;
+  margin-left: -1px;
+  border-radius: 0 6px 6px 6px;
+}
+.dropdown-submenu:hover>.dropdown-menu {
+  display: block;
+}
+.dropdown-submenu>a:after {
+  display: block;
+  content: " ";
+  float: right;
+  width: 0;
+  height: 0;
+  border-color: transparent;
+  border-style: solid;
+  border-width: 5px 0 5px 5px;
+  border-left-color: #cccccc;
+  margin-top: 5px;
+  margin-right: -10px;
+}
+.dropdown-submenu:hover>a:after {
+  border-left-color: #adb5bd;
+}
+.dropdown-submenu.pull-left {
+  float: none;
+}
+.dropdown-submenu.pull-left>.dropdown-menu {
+  left: -100%;
+  margin-left: 10px;
+  border-radius: 6px 0 6px 6px;
+}
+</style>
+
+<script type="text/javascript">
+// manage active state of menu based on current page
+$(document).ready(function () {
+  // active menu anchor
+  href = window.location.pathname
+  href = href.substr(href.lastIndexOf('/') + 1)
+  if (href === "")
+    href = "index.html";
+  var menuAnchor = $('a[href="' + href + '"]');
+
+  // mark the anchor link active (and if it's in a dropdown, also mark that active)
+  var dropdown = menuAnchor.closest('li.dropdown');
+  if (window.bootstrap) { // Bootstrap 4+
+    menuAnchor.addClass('active');
+    dropdown.find('> .dropdown-toggle').addClass('active');
+  } else { // Bootstrap 3
+    menuAnchor.parent().addClass('active');
+    dropdown.addClass('active');
+  }
+
+  // Navbar adjustments
+  var navHeight = $(".navbar").first().height() + 15;
+  var style = document.createElement('style');
+  var pt = "padding-top: " + navHeight + "px; ";
+  var mt = "margin-top: -" + navHeight + "px; ";
+  var css = "";
+  // offset scroll position for anchor links (for fixed navbar)
+  for (var i = 1; i <= 6; i++) {
+    css += ".section h" + i + "{ " + pt + mt + "}\n";
+  }
+  style.innerHTML = "body {" + pt + "padding-bottom: 40px; }\n" + css;
+  document.head.appendChild(style);
+});
+</script>
+
+<!-- tabsets -->
+
+<style type="text/css">
+.tabset-dropdown > .nav-tabs {
+  display: inline-table;
+  max-height: 500px;
+  min-height: 44px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.tabset-dropdown > .nav-tabs > li.active:before, .tabset-dropdown > .nav-tabs.nav-tabs-open:before {
+  content: "\e259";
+  font-family: 'Glyphicons Halflings';
+  display: inline-block;
+  padding: 10px;
+  border-right: 1px solid #ddd;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li.active:before {
+  content: "\e258";
+  font-family: 'Glyphicons Halflings';
+  border: none;
+}
+
+.tabset-dropdown > .nav-tabs > li.active {
+  display: block;
+}
+
+.tabset-dropdown > .nav-tabs > li > a,
+.tabset-dropdown > .nav-tabs > li > a:focus,
+.tabset-dropdown > .nav-tabs > li > a:hover {
+  border: none;
+  display: inline-block;
+  border-radius: 4px;
+  background-color: transparent;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li {
+  display: block;
+  float: none;
+}
+
+.tabset-dropdown > .nav-tabs > li {
+  display: none;
+}
+</style>
+
+<!-- code folding -->
+
+
+
+<style type="text/css">
+
+#TOC {
+  margin: 25px 0px 20px 0px;
+}
+@media (max-width: 768px) {
+#TOC {
+  position: relative;
+  width: 100%;
+}
+}
+
+@media print {
+.toc-content {
+  /* see https://github.com/w3c/csswg-drafts/issues/4434 */
+  float: right;
+}
+}
+
+.toc-content {
+  padding-left: 30px;
+  padding-right: 40px;
+}
+
+div.main-container {
+  max-width: 1200px;
+}
+
+div.tocify {
+  width: 20%;
+  max-width: 260px;
+  max-height: 85%;
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+  div.tocify {
+    width: 25%;
+  }
+}
+
+@media (max-width: 767px) {
+  div.tocify {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+.tocify ul, .tocify li {
+  line-height: 20px;
+}
+
+.tocify-subheader .tocify-item {
+  font-size: 0.90em;
+}
+
+.tocify .list-group-item {
+  border-radius: 0px;
+}
+
+.tocify-subheader {
+  display: inline;
+}
+.tocify-subheader .tocify-item {
+  font-size: 0.95em;
+}
+
+</style>
+
+
+
+</head>
+
+<body>
+
+
+<div class="container-fluid main-container">
+
+
+<!-- setup 3col/9col grid for toc_float and main content  -->
+<div class="row">
+<div class="col-xs-12 col-sm-4 col-md-3">
+<div id="TOC" class="tocify">
+</div>
+</div>
+
+<div class="toc-content col-xs-12 col-sm-8 col-md-9">
+
+
+
+
+<div class="navbar navbar-default  navbar-fixed-top" role="navigation">
+  <div class="container">
+    <div class="navbar-header">
+      <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-bs-toggle="collapse" data-target="#navbar" data-bs-target="#navbar">
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+      </button>
+      <a class="navbar-brand" href="index.html">NYC 311 Explorer</a>
+    </div>
+    <div id="navbar" class="navbar-collapse collapse">
+      <ul class="nav navbar-nav">
+        <li>
+  <a href="index.html">Home</a>
+</li>
+<li>
+  <a href="proposal.html">Proposal</a>
+</li>
+      </ul>
+      <ul class="nav navbar-nav navbar-right">
+        <li>
+  <a href="https://github.com/YijiaWang-1/final_project">
+    <span class="fa fa-github"></span>
+     
+    GitHub
+  </a>
+</li>
+      </ul>
+    </div><!--/.nav-collapse -->
+  </div><!--/.container -->
+</div><!--/.navbar -->
+
+<div id="header">
+
+
+
+<h1 class="title toc-ignore">Spatial Analysis of NYC 311 Requests</h1>
+<h4 class="author">Yuxuan Wang</h4>
+
+</div>
+
+
+<div id="introduction" class="section level1">
+<h1>Introduction</h1>
+<p>This section explores the spatial distribution of NYC 311 service
+requests from January 2024 to November 2026. We examine differences in
+request volume, complaint types, and geographic patterns across the five
+boroughs of New York City.</p>
+</div>
+<div id="data-preparation" class="section level1">
+<h1>Data Preparation</h1>
+<pre class="r"><code>analysis_df =
+  readRDS(&quot;data/requests_clean.rds&quot;) |&gt;
+  select(
+    unique_key,
+    created_day,
+    year,
+    month,
+    complete_month,
+    borough,
+    complaint_type,
+    request_group,
+    incident_zip,
+    longitude,
+    latitude,
+    closure_hours_valid,
+    closure_analysis_eligible
+  )</code></pre>
+<pre class="r"><code>dim(analysis_df)</code></pre>
+<pre><code>## [1] 10531510       13</code></pre>
+<pre class="r"><code>names(analysis_df)</code></pre>
+<pre><code>##  [1] &quot;unique_key&quot;                &quot;created_day&quot;              
+##  [3] &quot;year&quot;                      &quot;month&quot;                    
+##  [5] &quot;complete_month&quot;            &quot;borough&quot;                  
+##  [7] &quot;complaint_type&quot;            &quot;request_group&quot;            
+##  [9] &quot;incident_zip&quot;              &quot;longitude&quot;                
+## [11] &quot;latitude&quot;                  &quot;closure_hours_valid&quot;      
+## [13] &quot;closure_analysis_eligible&quot;</code></pre>
+<pre class="r"><code>analysis_df |&gt;
+  count(borough, sort = TRUE)</code></pre>
+<pre><code>## # A tibble: 6 × 2
+##   borough             n
+##   &lt;chr&gt;           &lt;int&gt;
+## 1 BROOKLYN      3195198
+## 2 QUEENS        2554975
+## 3 BRONX         2255352
+## 4 MANHATTAN     2117301
+## 5 STATEN ISLAND  399709
+## 6 &lt;NA&gt;             8975</code></pre>
+</div>
+<div id="temporal-analysis" class="section level1">
+<h1>Temporal Analysis</h1>
+<div id="monthly-request-trends-by-year" class="section level2">
+<h2>Monthly Request Trends by Year</h2>
+<pre class="r"><code>monthly_summary =
+  analysis_df |&gt;
+  filter(complete_month, year %in% 2024:2026) |&gt;
+  count(year, month, name = &quot;n_requests&quot;) |&gt;
+  arrange(year, month)
+
+print(monthly_summary, n = 34)</code></pre>
+<pre><code>## # A tibble: 34 × 3
+##     year month n_requests
+##    &lt;dbl&gt; &lt;dbl&gt;      &lt;int&gt;
+##  1  2024     1     287186
+##  2  2024     2     240436
+##  3  2024     3     266524
+##  4  2024     4     267565
+##  5  2024     5     283982
+##  6  2024     6     306094
+##  7  2024     7     298936
+##  8  2024     8     284823
+##  9  2024     9     306676
+## 10  2024    10     306803
+## 11  2024    11     293516
+## 12  2024    12     313804
+## 13  2025     1     348180
+## 14  2025     2     255364
+## 15  2025     3     281157
+## 16  2025     4     272549
+## 17  2025     5     295060
+## 18  2025     6     306347
+## 19  2025     7     315883
+## 20  2025     8     304039
+## 21  2025     9     302610
+## 22  2025    10     336612
+## 23  2025    11     304905
+## 24  2025    12     332018
+## 25  2026     1     348511
+## 26  2026     2     334609
+## 27  2026     3     342390
+## 28  2026     4     302115
+## 29  2026     5     331980
+## 30  2026     6     334714
+## 31  2026     7     343134
+## 32  2026     8     328926
+## 33  2026     9     323546
+## 34  2026    10     347646</code></pre>
+<pre class="r"><code>monthly_plot =
+  monthly_summary |&gt;
+  mutate(year = factor(year)) |&gt;
+  ggplot(
+    aes(
+      x = month,
+      y = n_requests,
+      color = year,
+      group = year,
+      text = paste0(
+        &quot;Year: &quot;, year,
+        &quot;\nMonth: &quot;, month.name[month],
+        &quot;\nRequests: &quot;, scales::comma(n_requests)
+      )
+    )
+  ) +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 1.8) +
+  scale_x_continuous(
+    breaks = 1:12,
+    labels = month.abb
+  ) +
+  scale_y_continuous(
+    labels = scales::label_comma()
+  ) +
+  scale_color_manual(
+    values = c(
+      &quot;2024&quot; = &quot;#69D2F2&quot;,
+      &quot;2025&quot; = &quot;#075778&quot;,
+      &quot;2026&quot; = &quot;#BF5540&quot;
+    )
+  ) +
+  labs(
+    title = &quot;Monthly Trends in NYC 311 Requests&quot;,
+    subtitle = &quot;Complete months from 2024 to 2026&quot;,
+    x = NULL,
+    y = &quot;Number of Service Requests&quot;,
+    color = &quot;Year&quot;,
+    caption = &quot;Source: NYC 311 Service Requests&quot;
+  ) +
+  theme_minimal() +
+  theme(
+  plot.title = element_text(face = &quot;bold&quot;, size = 12),
+  plot.subtitle = element_text(size = 9),
+  axis.title = element_text(size = 10),
+  axis.text = element_text(size = 9),
+  legend.title = element_text(size = 10),
+  legend.text = element_text(size = 9),
+  legend.position = &quot;bottom&quot;,
+  plot.caption = element_text(size = 8),
+  panel.grid.minor = element_blank()
+)
+
+ggplotly(monthly_plot, tooltip = &quot;text&quot;) |&gt;
+  plotly::layout(
+    title = list(font = list(size = 16)),
+    xaxis = list(
+      title = list(text = &quot;&quot;),
+      tickfont = list(size = 10)
+    ),
+    yaxis = list(
+      title = list(font = list(size = 12)),
+      tickfont = list(size = 10)
+    ),
+    legend = list(
+      orientation = &quot;h&quot;,
+      x = 0.5,
+      xanchor = &quot;center&quot;,
+      y = -0.18,
+      font = list(size = 10)
+    ),
+    margin = list(l = 85, r = 30, t = 60, b = 80)
+  )</code></pre>
+<div class="plotly html-widget html-fill-item" id="htmlwidget-49c87c63cc750d394421" style="width:960px;height:576px;"></div>
+<script type="application/json" data-for="htmlwidget-49c87c63cc750d394421">{"x":{"data":[{"x":[1,2,3,4,5,6,7,8,9,10,11,12],"y":[287186,240436,266524,267565,283982,306094,298936,284823,306676,306803,293516,313804],"text":["Year: 2024<br />Month: January<br />Requests: 287,186","Year: 2024<br />Month: February<br />Requests: 240,436","Year: 2024<br />Month: March<br />Requests: 266,524","Year: 2024<br />Month: April<br />Requests: 267,565","Year: 2024<br />Month: May<br />Requests: 283,982","Year: 2024<br />Month: June<br />Requests: 306,094","Year: 2024<br />Month: July<br />Requests: 298,936","Year: 2024<br />Month: August<br />Requests: 284,823","Year: 2024<br />Month: September<br />Requests: 306,676","Year: 2024<br />Month: October<br />Requests: 306,803","Year: 2024<br />Month: November<br />Requests: 293,516","Year: 2024<br />Month: December<br />Requests: 313,804"],"type":"scatter","mode":"lines+markers","line":{"width":3.0236220472440949,"color":"rgba(105,210,242,1)","dash":"solid"},"hoveron":"points","name":"2024","legendgroup":"2024","showlegend":true,"xaxis":"x","yaxis":"y","hoverinfo":"text","marker":{"autocolorscale":false,"color":"rgba(105,210,242,1)","opacity":1,"size":6.8031496062992138,"symbol":"circle","line":{"width":1.8897637795275593,"color":"rgba(105,210,242,1)"}},"frame":null},{"x":[1,2,3,4,5,6,7,8,9,10,11,12],"y":[348180,255364,281157,272549,295060,306347,315883,304039,302610,336612,304905,332018],"text":["Year: 2025<br />Month: January<br />Requests: 348,180","Year: 2025<br />Month: February<br />Requests: 255,364","Year: 2025<br />Month: March<br />Requests: 281,157","Year: 2025<br />Month: April<br />Requests: 272,549","Year: 2025<br />Month: May<br />Requests: 295,060","Year: 2025<br />Month: June<br />Requests: 306,347","Year: 2025<br />Month: July<br />Requests: 315,883","Year: 2025<br />Month: August<br />Requests: 304,039","Year: 2025<br />Month: September<br />Requests: 302,610","Year: 2025<br />Month: October<br />Requests: 336,612","Year: 2025<br />Month: November<br />Requests: 304,905","Year: 2025<br />Month: December<br />Requests: 332,018"],"type":"scatter","mode":"lines+markers","line":{"width":3.0236220472440949,"color":"rgba(7,87,120,1)","dash":"solid"},"hoveron":"points","name":"2025","legendgroup":"2025","showlegend":true,"xaxis":"x","yaxis":"y","hoverinfo":"text","marker":{"autocolorscale":false,"color":"rgba(7,87,120,1)","opacity":1,"size":6.8031496062992138,"symbol":"circle","line":{"width":1.8897637795275593,"color":"rgba(7,87,120,1)"}},"frame":null},{"x":[1,2,3,4,5,6,7,8,9,10],"y":[348511,334609,342390,302115,331980,334714,343134,328926,323546,347646],"text":["Year: 2026<br />Month: January<br />Requests: 348,511","Year: 2026<br />Month: February<br />Requests: 334,609","Year: 2026<br />Month: March<br />Requests: 342,390","Year: 2026<br />Month: April<br />Requests: 302,115","Year: 2026<br />Month: May<br />Requests: 331,980","Year: 2026<br />Month: June<br />Requests: 334,714","Year: 2026<br />Month: July<br />Requests: 343,134","Year: 2026<br />Month: August<br />Requests: 328,926","Year: 2026<br />Month: September<br />Requests: 323,546","Year: 2026<br />Month: October<br />Requests: 347,646"],"type":"scatter","mode":"lines+markers","line":{"width":3.0236220472440949,"color":"rgba(191,85,64,1)","dash":"solid"},"hoveron":"points","name":"2026","legendgroup":"2026","showlegend":true,"xaxis":"x","yaxis":"y","hoverinfo":"text","marker":{"autocolorscale":false,"color":"rgba(191,85,64,1)","opacity":1,"size":6.8031496062992138,"symbol":"circle","line":{"width":1.8897637795275593,"color":"rgba(191,85,64,1)"}},"frame":null}],"layout":{"margin":{"t":60,"r":30,"b":80,"l":85},"paper_bgcolor":"rgba(255,255,255,1)","font":{"color":"rgba(0,0,0,1)","family":"","size":14.611872146118724},"title":{"text":"<b> Monthly Trends in NYC 311 Requests <\/b>","font":{"color":"rgba(0,0,0,1)","family":"","size":16},"x":0,"xref":"paper"},"xaxis":{"domain":[0,1],"automargin":true,"type":"linear","autorange":false,"range":[0.44999999999999996,12.550000000000001],"tickmode":"array","ticktext":["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],"tickvals":[1,2,3,4,5,6,7.0000000000000009,8,9,10,11,12],"categoryorder":"array","categoryarray":["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],"nticks":null,"ticks":"","tickcolor":null,"ticklen":3.6529680365296811,"tickwidth":0,"showticklabels":true,"tickfont":{"color":"rgba(77,77,77,1)","family":"","size":10},"tickangle":-0,"showline":false,"linecolor":null,"linewidth":0,"showgrid":true,"gridcolor":"rgba(235,235,235,1)","gridwidth":0.66417600664176002,"zeroline":false,"anchor":"y","title":{"text":"","font":{"color":"rgba(0,0,0,1)","family":"","size":13.283520132835205}},"hoverformat":".2f"},"yaxis":{"domain":[0,1],"automargin":true,"type":"linear","autorange":false,"range":[235032.25,353914.75],"tickmode":"array","ticktext":["240,000","270,000","300,000","330,000"],"tickvals":[240000,270000,300000,330000],"categoryorder":"array","categoryarray":["240,000","270,000","300,000","330,000"],"nticks":null,"ticks":"","tickcolor":null,"ticklen":3.6529680365296811,"tickwidth":0,"showticklabels":true,"tickfont":{"color":"rgba(77,77,77,1)","family":"","size":10},"tickangle":-0,"showline":false,"linecolor":null,"linewidth":0,"showgrid":true,"gridcolor":"rgba(235,235,235,1)","gridwidth":0.66417600664176002,"zeroline":false,"anchor":"x","title":{"text":"Number of Service Requests","font":{"color":"rgba(0,0,0,1)","family":"","size":12}},"hoverformat":".2f"},"shapes":[],"showlegend":true,"legend":{"bgcolor":null,"bordercolor":null,"borderwidth":0,"font":{"color":"rgba(0,0,0,1)","family":"","size":10},"orientation":"h","x":0.5,"y":-0.17999999999999999,"xanchor":"center","yanchor":"top","title":{"text":"Year","font":{"color":"rgba(0,0,0,1)","family":"","size":13.283520132835205}}},"hovermode":"closest","barmode":"relative"},"config":{"doubleClick":"reset","modeBarButtonsToAdd":["hoverclosest","hovercompare"],"showSendToCloud":false},"source":"A","attrs":{"119e031c27371":{"x":{},"y":{},"colour":{},"text":{},"type":"scatter"},"119e05529193c":{"x":{},"y":{},"colour":{},"text":{}}},"cur_data":"119e031c27371","visdat":{"119e031c27371":["function (y) ","x"],"119e05529193c":["function (y) ","x"]},"highlight":{"on":"plotly_click","persistent":false,"dynamic":false,"selectize":false,"opacityDim":0.20000000000000001,"selected":{"opacity":1},"debounce":0},"shinyEvents":["plotly_hover","plotly_click","plotly_selected","plotly_relayout","plotly_brushed","plotly_brushing","plotly_clickannotation","plotly_doubleclick","plotly_deselect","plotly_afterplot","plotly_sunburstclick"],"base_url":"https://plot.ly"},"evals":[],"jsHooks":[]}</script>
+<p>The monthly trends show variations in NYC 311 service requests across
+the three years. In general, request volumes in 2026 were higher than
+those in 2024 and 2025 during comparable months. Both 2024 and 2025
+experienced a noticeable decline in February, while the lowest monthly
+request volume in 2026 occurred in April. These patterns suggest
+possible seasonal variation in service requests, although differences in
+the number of days per month may also influence monthly totals.</p>
+<p>Since the dataset ends on November 9, 2026, only complete months were
+included in this analysis. Therefore, the 2026 trend covers January
+through October.</p>
+</div>
+<div id="borough-level-request-distribution" class="section level2">
+<h2>Borough-Level Request Distribution</h2>
+<pre class="r"><code>borough_summary =
+  analysis_df |&gt;
+  count(borough, name = &quot;n_requests&quot;) |&gt;
+  filter(!is.na(borough)) |&gt;
+  mutate(
+    borough = str_to_title(borough),
+    proportion = n_requests / sum(n_requests)
+  ) |&gt;
+  arrange(desc(n_requests))
+
+borough_summary</code></pre>
+<pre><code>## # A tibble: 5 × 3
+##   borough       n_requests proportion
+##   &lt;chr&gt;              &lt;int&gt;      &lt;dbl&gt;
+## 1 Brooklyn         3195198     0.304 
+## 2 Queens           2554975     0.243 
+## 3 Bronx            2255352     0.214 
+## 4 Manhattan        2117301     0.201 
+## 5 Staten Island     399709     0.0380</code></pre>
+<div id="graph-2-total-requests-by-borough" class="section level3">
+<h3>graph 2 Total Requests by Borough</h3>
+<pre class="r"><code>borough_summary |&gt;
+  ggplot(
+    aes(
+      x = reorder(borough, n_requests),
+      y = n_requests
+    )
+  ) +
+  geom_col(fill = &quot;#6BD4FF&quot;, width = 0.65) +
+  geom_text(
+    aes(label = scales::percent(proportion, accuracy = 0.1)),
+    hjust = -0.2,
+    size = 4
+  ) +
+  coord_flip() +
+  scale_y_continuous(
+    labels = scales::label_comma(),
+    expand = expansion(mult = c(0, 0.15))
+  ) +
+  labs(
+    title = &quot;Distribution of 311 Requests by Borough&quot;,
+    subtitle = &quot;January 2024 – November 2026&quot;,
+    x = NULL,
+    y = &quot;Number of Service Requests&quot;,
+    caption = &quot;Source: NYC 311 Service Requests&quot;
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = &quot;bold&quot;, size = 16),
+    plot.subtitle = element_text(size = 12),
+    axis.text = element_text(size = 11),
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank()
+  )</code></pre>
+<p><img src="spatial_analysis_files/figure-html/borough_plot-1.png" alt="" width="960" /></p>
+<p>Among the 10,531,510 service requests in our dataset, 8,975 (0.085%)
+had missing borough information and were excluded from the borough-level
+analysis. Brooklyn had the highest number of 311 service requests, with
+approximately 3.20 million requests (30.4%), followed by Queens (24.3%),
+the Bronx (21.4%), and Manhattan (20.1%). Staten Island had the lowest
+number of requests, accounting for approximately 3.8% of all requests
+with known borough information.</p>
+<p>These results show considerable differences in request volume across
+the five boroughs. However, a higher number of requests does not
+necessarily indicate poorer public services, as population size,
+population density, and residents’ reporting behavior may also influence
+the observed distribution.</p>
+</div>
+</div>
+</div>
+
+
+
+</div>
+</div>
+
+</div>
+
+<script>
+
+// add bootstrap table styles to pandoc tables
+function bootstrapStylePandocTables() {
+  $('tr.odd').parent('tbody').parent('table').addClass('table table-condensed');
+}
+$(document).ready(function () {
+  bootstrapStylePandocTables();
+});
+
+
+</script>
+
+<!-- tabsets -->
+
+<script>
+$(document).ready(function () {
+  window.buildTabsets("TOC");
+});
+
+$(document).ready(function () {
+  $('.tabset-dropdown > .nav-tabs > li').click(function () {
+    $(this).parent().toggleClass('nav-tabs-open');
+  });
+});
+</script>
+
+<!-- code folding -->
+
+<script>
+$(document).ready(function ()  {
+
+    // temporarily add toc-ignore selector to headers for the consistency with Pandoc
+    $('.unlisted.unnumbered').addClass('toc-ignore')
+
+    // move toc-ignore selectors from section div to header
+    $('div.section.toc-ignore')
+        .removeClass('toc-ignore')
+        .children('h1,h2,h3,h4,h5').addClass('toc-ignore');
+
+    // establish options
+    var options = {
+      selectors: "h1,h2",
+      theme: "bootstrap3",
+      context: '.toc-content',
+      hashGenerator: function (text) {
+        return text.replace(/[.\\/?&!#<>]/g, '').replace(/\s/g, '_');
+      },
+      ignoreSelector: ".toc-ignore",
+      scrollTo: 0
+    };
+    options.showAndHide = false;
+    options.smoothScroll = true;
+
+    // tocify
+    var toc = $("#TOC").tocify(options).data("toc-tocify");
+});
+</script>
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
