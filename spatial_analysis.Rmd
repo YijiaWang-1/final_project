@@ -662,4 +662,167 @@ Interestingly, although Brooklyn had the highest overall request volume at the b
 
 However, these counts were not adjusted for population size or population density. Differences in reporting behavior may also influence the observed geographic patterns. Additionally, ZCTAs are geographic approximations of postal ZIP codes and may not perfectly represent postal delivery areas.
 
+# Complaint Type Analysis
 
+## Annual Composition of 311 Requests
+### graph 4
+```{r check_request_groups}
+analysis_df |>
+  count(request_group, sort = TRUE)
+```
+```{r annual_composition_check}
+analysis_df |>
+  filter(complete_month == TRUE) |>
+  count(year, month, sort = FALSE) |>
+  print(n = Inf)
+```
+
+```{r annual_composition_summary}
+annual_composition =
+  analysis_df |>
+  filter(
+    year %in% 2024:2026,
+    complete_month == TRUE,
+    month %in% 1:10
+  ) |>
+  count(year, request_group, name = "n_requests") |>
+  group_by(year) |>
+  mutate(
+    proportion = n_requests / sum(n_requests)
+  ) |>
+  ungroup()
+
+annual_composition |>
+  print(n = Inf)
+```
+```{r annual_proportion_check}
+annual_composition |>
+  group_by(year) |>
+  summarise(
+    total_requests = sum(n_requests),
+    total_proportion = sum(proportion)
+  )
+```
+```{r complaint_palette}
+complaint_colors = c(
+  "Parking & Transportation" = "#16D6E8",
+  "Housing & Buildings" = "#FF286B",
+  "Noise" = "#24243B",
+  "Streets, Parks & Trees" = "#F7C843",
+  "Other Services & Unspecified" = "#A4A0C8",
+  "Sanitation & Waste" = "#00E5A8",
+  "Water & Sewer" = "#E94EFF",
+  "Animals & Environmental Health" = "#B5F34A"
+)
+```
+
+To compare the composition of NYC 311 service requests across years, complaints were classified into eight major request groups. Since the 2026 dataset does not cover the entire calendar year, the analysis was restricted to January through October for all three years to minimize the influence of seasonal differences. The proportion of each request group was calculated relative to the total number of requests within each year.
+
+```{r annual_composition_plot}
+annual_pie = plot_ly()
+
+for (i in seq_along(2024:2026)) {
+  
+  current_year = (2024:2026)[i]
+  
+  pie_df =
+    annual_composition |>
+    filter(year == current_year) |>
+    arrange(match(request_group, names(complaint_colors)))
+  
+  annual_pie =
+    annual_pie |>
+    add_pie(
+      data = pie_df,
+      labels = ~request_group,
+      values = ~n_requests,
+      name = as.character(current_year),
+      domain = list(
+        x = c((i - 1) / 3 + 0.045, i / 3 - 0.045),
+        y = c(0.1, 0.95)
+      ),
+      marker = list(
+        colors = unname(
+          complaint_colors[pie_df$request_group]
+        ),
+        line = list(
+          color = "#FFFFFF",
+          width = 1.5
+        )
+      ),
+      sort = FALSE,
+      textinfo = "percent",
+      textposition = "inside",
+      insidetextorientation = "horizontal",
+      textfont = list(size = 12),
+      hoverinfo = "label+value+percent+name",
+      showlegend = (i == 1)
+    )
+}
+
+annual_pie |>
+  layout(
+    title = list(
+      text = paste0(
+        "Annual Composition of NYC 311 Requests",
+        "<br><sup>January–October of Each Year</sup>"
+      ),
+      font = list(size = 20)
+    ),
+    annotations = list(
+      list(
+        text = "2024",
+        x = 1/6,
+        y = 1,
+        xref = "paper",
+        yref = "paper",
+        showarrow = FALSE,
+        font = list(size = 16)
+      ),
+      list(
+        text = "2025",
+        x = 1/2,
+        y = 1,
+        xref = "paper",
+        yref = "paper",
+        showarrow = FALSE,
+        font = list(size = 16)
+      ),
+      list(
+        text = "2026",
+        x = 5/6,
+        y = 1,
+        xref = "paper",
+        yref = "paper",
+        showarrow = FALSE,
+        font = list(size = 16)
+      )
+    ),
+    legend = list(
+      orientation = "h",
+      x = 0.5,
+      xanchor = "center",
+      y = -0.05,
+      font = list(size = 11)
+    ),
+    uniformtext = list(
+      minsize = 11,
+      mode = "hide"
+    ),
+    margin = list(
+      t = 85,
+      b = 100,
+      l = 20,
+      r = 20
+    ),
+    height = 520
+  )
+```
+
+Parking & Transportation, Housing & Buildings, and Noise were the three largest request groups, together accounting for more than 70% of all NYC 311 requests during January–October of each year.
+
+Parking & Transportation remained the largest category, with a relatively stable proportion of approximately 27% across all three years. Housing & Buildings increased from 22.9% in 2025 to 25.2% in 2026, while Noise decreased from 22.8% to 19.4%. Streets, Parks & Trees also showed a noticeable increase, from 8.71% in 2025 to 12.1% in 2026.
+
+Among the smaller categories, the proportion of Water & Sewer requests gradually increased, while Animals & Environmental Health showed a gradual decline.
+
+Overall, the composition of NYC 311 requests remained relatively stable across the three years, although several categories experienced noticeable changes. These results represent changes in relative proportions rather than absolute request volumes and should not be interpreted as direct evidence of changes in the underlying frequency of urban problems.
