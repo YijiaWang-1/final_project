@@ -56,7 +56,7 @@ analysis_df |>
 # Temporal Analysis
 
 ## Monthly Request Trends by Year
-
+### graph 1
 ```{r monthly_summary}
 monthly_summary =
   analysis_df |>
@@ -148,8 +148,217 @@ The monthly trends show variations in NYC 311 service requests across the three 
 Since the dataset ends on November 9, 2026, only complete months were included in this analysis. Therefore, the 2026 trend covers January through October.
 
 
+## Daily Trends by Complaint Type
+### graph 5
+```{r check_complaint_types}
+complaint_summary =
+  analysis_df |>
+  count(complaint_type, sort = TRUE)
+
+complaint_summary |>
+  filter(
+    str_detect(
+      complaint_type,
+      regex(
+        "noise|heat|parking|plumbing|air quality|traffic",
+        ignore_case = TRUE
+      )
+    )
+  ) |>
+  print(n = 50)
+```
+Daily request counts were calculated for six selected complaint categories: noise, illegal parking, heat and hot water, plumbing, traffic, and air quality. Noise-related complaint types were combined into a single category, and the two capitalization variants of plumbing were grouped together. An interactive Plotly visualization was developed to allow users to select individual complaint categories and explore their daily trends. The vertical axis automatically adjusts to each category's request volume to improve readability.
+
+```{r daily_complaint_summary}
+daily_summary =
+  analysis_df |>
+  count(created_day, complaint_type, name = "n_requests") |>
+  filter(!is.na(created_day),
+         created_day <= as.Date("2026-11-08")
+         ) |>
+  mutate(
+    complaint_category = case_when(
+      str_starts(complaint_type, "Noise") ~ "Noise",
+      complaint_type == "Illegal Parking" ~ "Illegal Parking",
+      complaint_type == "HEAT/HOT WATER" ~ "Heat/Hot Water",
+      complaint_type %in% c("PLUMBING", "Plumbing") ~ "Plumbing",
+      complaint_type == "Traffic" ~ "Traffic",
+      complaint_type == "Air Quality" ~ "Air Quality",
+      TRUE ~ NA_character_
+    )
+  ) |>
+  filter(!is.na(complaint_category)) |>
+  group_by(created_day, complaint_category) |>
+  summarize(
+    n_requests = sum(n_requests),
+    .groups = "drop"
+  ) |>
+  complete(
+    created_day = seq.Date(
+      as.Date("2024-01-01"),
+      as.Date("2026-11-08"),
+      by = "day"
+    ),
+    complaint_category,
+    fill = list(n_requests = 0)
+  ) |>
+  arrange(complaint_category, created_day)
+
+daily_summary
+```
+
+
+```{r daily_complaint_plot}
+complaint_categories = c(
+  "Noise",
+  "Illegal Parking",
+  "Heat/Hot Water",
+  "Plumbing",
+  "Traffic",
+  "Air Quality"
+)
+
+daily_plot = plot_ly()
+
+for (category in complaint_categories) {
+  
+  category_df =
+    daily_summary |>
+    filter(complaint_category == category)
+  
+  daily_plot =
+    daily_plot |>
+    add_trace(
+      data = category_df,
+      x = ~created_day,
+      y = ~n_requests,
+      type = "scatter",
+      mode = "lines",
+      name = category,
+      visible = category == "Noise",
+      line = list(
+        color = "#69D2F2",
+        width = 1.5
+      ),
+      hovertemplate = paste0(
+        category,
+        "<br>Date: %{x|%Y-%m-%d}",
+        "<br>Requests: %{y:,}",
+        "<extra></extra>"
+      )
+    )
+}
+
+daily_plot |>
+  plotly::layout(
+    title = list(
+      text = "Daily NYC 311 Requests: Noise",
+      font = list(size = 16)
+    ),
+    xaxis = list(
+      title = list(text = ""),
+      tickfont = list(size = 10),
+      tickformat = "%b %Y",
+      dtick = "M3"
+    ),
+    yaxis = list(
+      title = list(
+        text = "Number of Daily Requests",
+        font = list(size = 12)
+      ),
+      tickfont = list(size = 10),
+      autorange = TRUE,
+      rangemode = "tozero"
+    ),
+    showlegend = FALSE,
+    updatemenus = list(
+      list(
+        type = "dropdown",
+        x = 0,
+        y = 1.15,
+        xanchor = "left",
+        buttons = lapply(
+          seq_along(complaint_categories),
+          function(i) {
+            list(
+              method = "update",
+              label = complaint_categories[i],
+              args = list(
+                list(
+                  visible =
+                    seq_along(complaint_categories) == i
+                ),
+                list(
+                  title = list(
+                    text = paste(
+                      "Daily NYC 311 Requests:",
+                      complaint_categories[i]
+                    ),
+                    font = list(size = 16)
+                  ),
+                  yaxis.autorange = TRUE
+                )
+              )
+            )
+          }
+        )
+      )
+    ),
+    margin = list(l = 85, r = 30, t = 110, b = 60)
+  )
+```
+
+
+
+The interactive visualization reveals different temporal patterns across the six selected complaint categories. Heat and hot water complaints show the clearest seasonal pattern, with substantially higher request volumes during the colder months and lower volumes during the summer. Noise complaints also tend to be lower at the beginning of each year and increase during warmer months, with several notable peaks in the second half of the year.
+
+Illegal parking complaints remain relatively stable throughout the year, although an overall upward trend is observed from 2024 to 2026. Plumbing, traffic, and air quality complaints exhibit occasional sharp increases, but no clear annual seasonal patterns are identified through visual inspection.
+
+These findings suggest that different complaint categories may be influenced by different seasonal and environmental factors. However, additional data would be needed to explain the causes of specific peaks and unusual fluctuations.
+
+### Further Exploration of Noise Complaints
+```{r noise_half_year}
+noise_summary =
+  daily_summary |>
+  filter(
+    complaint_category == "Noise",
+    lubridate::year(created_day) %in% 2024:2025
+  ) |>
+  mutate(
+    year = lubridate::year(created_day),
+    half_year = if_else(
+      lubridate::month(created_day) <= 6,
+      "First Half",
+      "Second Half"
+    )
+  ) |>
+  group_by(year, half_year) |>
+  summarize(
+    mean_daily_requests = mean(n_requests),
+    .groups = "drop"
+  )
+
+knitr::kable(
+  noise_summary,
+  digits = 2,
+  col.names = c(
+    "Year",
+    "Period",
+    "Average Daily Requests"
+  ),
+  caption = "Average Daily Noise Complaints by Half-Year"
+)
+```
+
+Based on the daily trends in noise complaints, we further compared the average number of daily requests between the first and second halves of 2024 and 2025. In 2024, the daily average increased from 1,808.34 in the first half to 2,303.90 in the second half, representing a 27.40% increase. A similar but smaller increase of 12.37% was observed in 2025.
+
+These results support our initial observation that noise complaints tend to be more frequent during the second half of the year. However, the magnitude of this difference varied between years. The overall higher request volumes in 2025 also suggest a possible upward trend. Further analysis with additional years of data would be needed to establish a consistent seasonal pattern.
+
+The year 2026 was excluded from this comparison because the second half of the year was incomplete.
+
 
 ## Borough-Level Request Distribution
+### graph 2
 ```{r borough_summary}
 borough_summary =
   analysis_df |>
@@ -164,7 +373,6 @@ borough_summary =
 borough_summary
 ```
 
-### graph 2 Total Requests by Borough
 ```{r borough_plot}
 borough_summary |>
   ggplot(
