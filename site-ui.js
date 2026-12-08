@@ -1,10 +1,94 @@
 (function () {
+  function initHomeToc(home) {
+    var labels = {
+      'study-intro': ['study', 'The Study'],
+      stories: ['stories', 'Five Perspectives'],
+      'map-section': ['map', 'Interactive Map'],
+      findings: ['findings', 'Key Findings'],
+      screencast: ['screencast', 'Video'],
+      team: ['team', 'Team']
+    };
+    var sections = Array.from(home.querySelectorAll(':scope > section.editorial-pad'));
+    if (!sections.length) return;
+
+    var layout = document.createElement('div');
+    layout.className = 'home-chapters';
+    var content = document.createElement('div');
+    content.className = 'home-chapter-content';
+
+    var nav = document.createElement('nav');
+    nav.className = 'home-toc';
+    nav.setAttribute('aria-label', 'On this page');
+    var title = document.createElement('p');
+    title.className = 'home-toc-title';
+    title.textContent = 'On this page';
+    var list = document.createElement('ul');
+    nav.append(title, list);
+
+    home.insertBefore(layout, sections[0]);
+    layout.append(nav, content);
+    home.classList.add('has-home-toc');
+
+    var entries = [];
+    sections.forEach(function (section) {
+      content.appendChild(section);
+      var key = Object.keys(labels).find(function (name) { return section.classList.contains(name); });
+      if (!key) return;
+      var label = labels[key];
+      if (!section.id) section.id = label[0];
+
+      var item = document.createElement('li');
+      var link = document.createElement('a');
+      link.href = '#' + section.id;
+      link.textContent = label[1];
+      item.appendChild(link);
+      list.appendChild(item);
+      entries.push({ section: section, link: link });
+    });
+
+    var active;
+    var pending = false;
+    function updateCurrentSection() {
+      pending = false;
+      var offset = parseFloat(getComputedStyle(entries[0].section).scrollMarginTop) || 0;
+      var current = entries[0];
+      for (var entry of entries) {
+        if (entry.section.getBoundingClientRect().top > offset + 16) break;
+        current = entry;
+      }
+      if (current !== active) {
+        if (active) active.link.removeAttribute('aria-current');
+        current.link.setAttribute('aria-current', 'location');
+        active = current;
+      }
+
+      if (list.scrollWidth > list.clientWidth) {
+        var bounds = list.getBoundingClientRect();
+        var linkBounds = current.link.getBoundingClientRect();
+        if (linkBounds.left < bounds.left) list.scrollLeft += linkBounds.left - bounds.left - 2;
+        if (linkBounds.right > bounds.right) list.scrollLeft += linkBounds.right - bounds.right + 2;
+      }
+    }
+
+    function scheduleTocUpdate() {
+      if (!pending) {
+        pending = true;
+        window.requestAnimationFrame(updateCurrentSection);
+      }
+    }
+
+    window.addEventListener('scroll', scheduleTocUpdate, { passive: true });
+    window.addEventListener('resize', scheduleTocUpdate);
+    scheduleTocUpdate();
+  }
+
   function init() {
     var home = document.querySelector('.home-editorial');
     var report = document.querySelector('[data-page-kind=report]');
     if (report) document.body.classList.add('editorial-report');
     document.body.classList.add(home ? 'editorial-home' : 'editorial-analysis');
     document.querySelectorAll('.navbar-brand').forEach(function (a) { a.setAttribute('aria-label','NYC 311 Explorer home'); });
+    if (home) initHomeToc(home);
     if (!home) {
       var main = document.querySelector('.toc-content') || document.querySelector('.main-container');
       if (main) {
