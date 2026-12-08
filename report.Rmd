@@ -1,0 +1,362 @@
+---
+title: "Final Research Report"
+subtitle: "Listening to NYC — Spatial, Temporal, and Service Closure Patterns | 2024–2026"
+date: "December 2026"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+    toc_float:
+      collapsed: false
+      smooth_scroll: true
+---
+
+<style>
+.report-byline {margin: 1.5rem 0 2rem; padding: 1.25rem 0; border-top: 1px solid #a3adad; border-bottom: 1px solid #a3adad;}
+.report-byline .team-label {font-size: .78em; font-weight: 600; letter-spacing: .12em; color: #205a70; margin-bottom: .8rem;}
+.report-byline .team-grid {display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .65rem 1.2rem;}
+.report-byline .team-grid span {display:block; font-size:.85em; opacity:.8;}
+.report-byline .team-course {margin: .9rem 0 0; font-size:.85em;}
+@media(max-width:500px) {.report-byline .team-grid {grid-template-columns:1fr;}}
+</style>
+<div class="report-byline" data-page-kind="report">
+<div class="team-label">TEAM 05 / RESEARCH AUTHORS</div>
+<div class="team-grid">
+<div>Shwai Wang <span>sw4257</span></div>
+<div>Yuxuan Wang <span>yw4854</span></div>
+<div>Haoyuan Dou <span>hd2651</span></div>
+<div>Ziyang Tian <span>zt2426</span></div>
+<div>Yijia Wang <span>yw4886</span></div>
+</div>
+<p class="team-course">Columbia University · P8105 Data Science I · Fall 2026</p>
+</div>
+
+# Executive Summary
+
+New York City's 311 system provides a record of the everyday concerns that residents bring to municipal agencies. This project examines 10,531,510 service requests created between January 1, 2024 and November 9, 2026, using spatial, temporal, complaint-composition, and closure-time analyses. Across comparable January--October periods, reported request volume increased by 17.15% from 2024 to 2026. Brooklyn accounted for 30.4% of requests with known boroughs, yet eight of the ten highest-volume ZIP codes were in the Bronx. Parking & Transportation, Housing & Buildings, and Noise together accounted for more than 70% of requests in each comparable annual period. Reporting peaked during weekday mornings, with additional concentrations on weekend nights. Among eligible closed requests, Queens had the shortest median closure time in each study year, while Manhattan's median rose from 6.98 to 10.30 hours. These results describe recorded demand and administrative closure, not the prevalence of all urban problems or causal differences in service quality.
+
+In a further fixed-horizon analysis of 9,140,439 eligible requests, 60.01% were closed within 24 hours. Adjustment for complaint composition reversed the estimated borough associations for the Bronx and Staten Island relative to Queens. Standardized closure probabilities were approximately 58–62% across the five boroughs, compared with observed rates of 56–66%. A quasibinomial sensitivity analysis widened the confidence intervals without changing the estimated directions. These results reinforce the importance of comparing requests with similar observed characteristics rather than ranking boroughs by raw closure rates. The model estimates are associational and depend on the outcome and snapshot assumptions described below.
+
+# Motivation
+
+NYC 311 connects residents to non-emergency municipal services. Reports about illegal parking, housing conditions, sanitation, noise, and infrastructure provide a detailed record of how people interact with their neighborhoods and city government. Understanding where requests originate, when they are submitted, and how long they remain open can help identify patterns that aggregate citywide statistics might conceal.
+
+Our objective was to use a recent, large-scale public dataset to characterize reported service needs across New York City's five boroughs and to examine differences in administrative closure times. We also aimed to create an accessible website where readers can explore the findings without needing to download millions of records or run R. Our interpretation distinguishes observed reporting activity from underlying need: a neighborhood with more requests may have more residents, more reported problems, different land uses, or greater use of the reporting system.
+
+# Related Work
+
+The city's [NYC 311 service](https://portal.311.nyc.gov/about-nyc-311/) and [open-data release](https://data.cityofnewyork.us/Social-Services/311-Service-Requests-from-2020-to-Present/erm2-nwe9/about_data) provide the institutional and empirical basis for this project. Previous urban analytics research offers relevant context for interpreting these records. Wang et al. (2017) examined how the composition of 311 requests can characterize different urban neighborhoods in New York, Boston, and Chicago. Their work illustrates the value of examining request categories rather than relying solely on total counts. Research on resident crowdsourcing has also documented spatial and socioeconomic differences in reporting delays, reinforcing the need to distinguish recorded requests from actual conditions ([*Quantifying spatial under-reporting disparities in resident crowdsourcing*](https://doi.org/10.1038/s43588-023-00572-6), 2024).
+
+Our project complements this literature with a descriptive examination of recent NYC data at multiple geographic and temporal scales. It does not incorporate independent measures of underlying need or estimate reporting bias. The presentation also draws on the format of the previous P8105 project [The Pulse of NYC: Weather, Events, and the Subway](https://nycmta.github.io/report.html), which separates data preparation, exploratory findings, and interpretation. These references provide context for the current report; they are not additional datasets used in our analyses.
+
+# Initial Questions and Evolution
+
+The original [project proposal](proposal.html) identified three broad questions:
+
+1.  How do the volume and types of 311 service requests vary across the five boroughs?
+2.  How does request volume change by month, day of the week, and hour of the day?
+3.  How does the time to closure vary across boroughs and complaint categories?
+
+During exploration, the geographic analysis expanded from borough totals to ZIP-level mapping because borough aggregation can obscure local concentrations. The time analysis moved beyond monthly totals to average daily counts to account for unequal month lengths, and then combined weekday and hour to reveal patterns hidden by separate summaries. The complaint analysis combined related original complaint labels into eight broader groups, while retaining selected original complaint types for more detailed temporal comparisons. For closure time, the pronounced right-skew and the presence of zero-hour records motivated median-based summaries and a log-transformed visualization.
+
+The incomplete 2026 observation period also required a design change: cross-year comparisons use January through October of each year, rather than comparing a partial year with complete calendar years. The observed closure differences motivated a further question: **do borough-level differences in 24-hour administrative closure persist after accounting for complaint group, year, month and weekday?** The additional analysis compares complaint composition and 24-hour closure across boroughs and fits three nested logistic regression models. The fixed-horizon analysis includes eligible still-open requests; it complements, rather than replaces, the completed-case duration analysis. Complaint-specific full time-to-closure distributions remain a possible extension.
+
+# Data
+
+## Sources and scope
+
+The primary source is the [NYC Open Data 311 Service Requests from 2020 to Present dataset](https://data.cityofnewyork.us/Social-Services/311-Service-Requests-from-2020-to-Present/erm2-nwe9/about_data). The proposal documents a snapshot updated at approximately 2 a.m. on November 9, 2026, downloaded in 13 time intervals. Our study is restricted to requests created from January 1, 2024 through November 9, 2026. For geographic visualization, we use the ZIP Code Tabulation Area (ZCTA) boundary file `geo_data/nyc_zcta.geojson`, described in the spatial analysis as obtained from NYC Open Data.
+
+  Data characteristic   Description
+  --------------------- -------------------------------------
+  Unit of observation   One service-request record
+  Records               10,531,510
+  Source files          13 CSV files
+  Study period          January 1, 2024 -- November 9, 2026
+  Geographic scope      Five NYC boroughs
+  Cleaned data          `data/requests_clean.rds`
+  Spatial boundaries    `geo_data/nyc_zcta.geojson`
+
+## Import, cleaning, and quality control
+
+The common cleaning workflow in `data_cleaning.Rmd` imports the 13 files with `readr`, combines them using `purrr::map()` and `list_rbind()`, and records the source filename. Columns were initially imported as character values to preserve identifiers and ZIP codes; the long Resolution Description field was omitted. Important fields were renamed for consistent use across analyses. The regression sample-flow output retains all 10,531,510 cleaned records at the valid-ID and unique-snapshot stage.
+
+Creation, closure, and resolution-update timestamps were parsed in the `America/New_York` time zone. Parse failures and ambiguous timestamps in the repeated autumn hour were flagged. Ambiguous parsed times were set to missing rather than assigning an arbitrary occurrence. Date-only variables were derived separately from the original creation date so that uncertainty in an hourly timestamp did not automatically exclude a record from daily or monthly summaries.
+
+ZIP codes were trimmed and checked for five-digit format and the invalid placeholder `00000`. Missing or invalid ZIP codes were set to missing, and borough labels were standardized to uppercase; unspecified boroughs were also set to missing. Longitude and latitude were extracted from the original location field. Missing geographic information did not require deleting a record from all analyses.
+
+Closure time was calculated as the elapsed time, in hours, between the creation and closure timestamps. Records with negative durations were flagged and assigned missing valid closure times; zero-hour durations were retained. The flag `closure_analysis_eligible` identifies records with closed status and nonmissing valid duration. Requests without an observed closure were retained in the common dataset but excluded from the completed-case closure-time analysis.
+
+## Analysis variables
+
+  -----------------------------------------------------------------------------------
+  Variable                            Definition / analytical role
+  ----------------------------------- -----------------------------------------------
+  `unique_key`                        Request identifier
+
+  `created_date`, `created_day`       Creation timestamp and calendar date
+
+  `year`, `month`, `weekday`          Calendar variables derived from creation date
+
+  `borough`, `incident_zip`           Geographic grouping variables
+
+  `longitude`, `latitude`             Extracted geographic coordinates
+
+  `complaint_type`                    Original reported problem type
+
+  `request_group`                     Project-defined broad complaint group
+
+  `status`, `is_closed`               Administrative request status
+
+  `closure_hours_valid`               Nonnegative observed elapsed closure time
+
+  `closure_analysis_eligible`         Closed record with available valid duration
+
+  `complete_month`                    Valid creation date before November 2026
+  -----------------------------------------------------------------------------------
+
+The original complaint label remains available. For higher-level comparisons, we group requests into Parking & Transportation, Housing & Buildings, Noise, Streets, Parks & Trees, Sanitation & Waste, Water & Sewer, Animals & Environmental Health, and Other Services & Unspecified. This classification is a project-defined simplification and should not be confused with a separately validated official classification.
+
+## Analysis-specific populations
+
+Different questions require different subsets of the common dataset. Geographic totals use the full study window, excluding records without the necessary geographic field for the relevant display. Annual request comparisons, annual composition, and borough-by-year closure comparisons use January--October in each year. Monthly, weekday, and hourly summaries use complete months; the hourly analyses also require valid creation timestamps. The closure analysis additionally requires an eligible closed record and, for the borough comparisons, one of the five named boroughs. These differences in denominators are intentional and are important when comparing findings across sections.
+
+The full data-processing documentation is available on [Data & Methods](data_sources.html).
+
+For the fixed-horizon regression, eligibility additionally requires a determinable 24-hour outcome, at least 24 hours of potential observation, a known borough, complaint group and valid weekday. The regression uses January–October 2024, 2025 and 2026 only. Its denominator therefore differs from the full study dataset and the closed-only duration summaries.
+
+# Exploratory Analysis
+
+## 1. Spatial distribution: boroughs and ZIP codes
+
+We first grouped requests by borough and computed each borough's share of all records with known borough information. Of 10,531,510 requests, 8,975 (0.085%) lacked a borough label. The remaining 10,522,535 records were distributed as follows.
+
+  Borough            Requests   Share of known-borough requests
+  --------------- ----------- ---------------------------------
+  Brooklyn          3,195,198                             30.4%
+  Queens            2,554,975                             24.3%
+  Bronx             2,255,352                             21.4%
+  Manhattan         2,117,301                             20.1%
+  Staten Island       399,709                              3.8%
+
+![Figure 1. Total recorded 311 service requests by borough, January 2024--November 9, 2026. Percentages are calculated among requests with known boroughs.](spatial_analysis_files/figure-html/borough_plot-1.png)
+
+Brooklyn had the highest overall volume, while Staten Island had the lowest. These counts describe reporting volume rather than population-adjusted need.
+
+To investigate local concentrations, request counts were aggregated by incident ZIP code and joined to ZCTA polygons with `sf`. The resulting `leaflet` map uses darker shades to indicate higher request counts. Of the full dataset, 10,429,374 records (99.03%) matched the available boundaries; 95,485 lacked ZIP information and 6,651 had ZIP values that did not match the boundary file.
+
+![Figure 2. Geographic distribution of request volume. Static cover derived from the project's ZIP-level map; see the interactive map for individual counts and the legend.](images/nyc311-zip-cover.svg)
+
+ZIP code 10466 in the Bronx had the highest count (278,812), followed by 11226 in Brooklyn (165,246). Eight of the ten highest-volume ZIP codes were in the Bronx, despite Brooklyn leading at the borough level. Examining geographic patterns at both scales therefore provides a more detailed picture than a borough-only analysis.
+
+The [Spatial Analysis](spatial_analysis.html) page includes the full ZIP-matching checks and [interactive choropleth map](nyc_311_map.html). The map uses totals, not per-capita rates, and ZCTAs are approximations of postal ZIP areas.
+
+## 2. Annual and monthly temporal patterns
+
+Because November and December 2026 are not fully observed, annual comparisons use January through October of each year. We computed the number of requests, the number of observed calendar days, and the average number of requests per day.
+
+  -------------------------------------------------------------------------------------------------
+  Year (Jan--Oct)         Requests   Observed days   Average daily requests   Year-over-year growth
+  ----------------- -------------- --------------- ------------------------ -----------------------
+  2024                   2,849,025             305                    9,341                     ---
+
+  2025                   3,017,801             304                    9,927                   5.92%
+
+  2026                   3,337,571             304                   10,979                  10.60%
+  -------------------------------------------------------------------------------------------------
+
+![Figure 3. Annual request totals for comparable January--October periods.](temporal_analysis_files/figure-html/annual_plot-1.png)
+
+Request counts increased by approximately 17.15% between 2024 and 2026. The increase in average daily volume indicates that the overall growth is not merely a consequence of differences in the number of calendar days.
+
+For monthly analysis, we divided the total number of requests in each complete month by the number of observed days. This avoids interpreting February's shorter duration as evidence of lower daily demand. February 2024 had the lowest daily average of that year (8,291), whereas September 2024 had the highest (10,223). February 2026 reached approximately 11,950 requests per day, the highest monthly average in the available data. In every month from January through October, the 2026 daily average exceeded both earlier years.
+
+![Figure 4. Average daily request volume by month and year. The 2026 line ends in October because November is incomplete.](temporal_analysis_files/figure-html/monthly_plot-1.png)
+
+The monthly patterns vary across years, suggesting that overall seasonality may reflect a mixture of complaint-specific patterns rather than a single common annual cycle.
+
+## 3. Weekly and hourly rhythms
+
+Across complete months, Monday had the highest average daily count (10,749), while Saturday had the lowest (9,197). Weekdays averaged 10,411 requests per day and weekends averaged 9,305, a difference of approximately 10.62% relative to weekdays.
+
+![Figure 5. Average daily requests by day of the week, using complete months.](temporal_analysis_files/figure-html/weekday_plot-1.png)
+
+Of 10,448,640 records from complete months, the temporal analysis excluded 1,457 with missing creation timestamps for hourly summaries. The valid records were grouped by local creation hour. The lowest share occurred at 4 a.m. (1.16%), and the largest at 10 a.m. (628,409 requests, 6.02%). Volumes declined through the afternoon with a smaller late-evening increase.
+
+![Figure 6. Distribution of requests by hour of day among valid creation timestamps in complete months.](temporal_analysis_files/figure-html/hourly_plot-1.png)
+
+We combined weekday and hour into a 7-by-24 interactive heatmap. Counts in each cell were divided by the number of observed days of the corresponding weekday. Tuesday at 9 a.m. averaged approximately 697 requests; Thursday at 3 a.m. averaged about 99. Although weekends had lower overall daily volume, Saturday at 10 p.m. averaged about 643 and Sunday at midnight about 566. These local peaks are less visible in separate weekday and hourly summaries.
+
+The [Temporal Analysis](temporal_analysis.html) page includes the interactive heatmap and detailed computations. The analysis describes when requests are created, not necessarily when the underlying problem begins.
+
+## 4. Complaint composition and category-specific trends
+
+We calculated each of the eight request groups as a percentage of all requests created in January--October of the corresponding year. The table below summarizes the existing annual composition output; percentages are rounded to the precision reported in the analysis.
+
+  Request group                       2024    2025    2026
+  -------------------------------- ------- ------- -------
+  Parking & Transportation           26.7%   27.1%   26.8%
+  Housing & Buildings                23.3%   22.9%   25.2%
+  Noise                              21.9%   22.8%   19.4%
+  Streets, Parks & Trees             10.1%   8.71%   12.1%
+  Other Services & Unspecified       7.47%   7.47%   6.06%
+  Sanitation & Waste                 5.31%   5.56%   5.04%
+  Water & Sewer                      2.96%   3.24%   3.56%
+  Animals & Environmental Health     2.40%   2.16%   1.94%
+
+The three largest categories accounted for over 70% of requests in each year. Parking & Transportation remained near 27%. Between 2025 and 2026, Housing & Buildings increased by about 2.3 percentage points, Noise declined by 3.4 points, and Streets, Parks & Trees increased by approximately 3.4 points. Water & Sewer increased gradually, while Animals & Environmental Health decreased as a share of requests.
+
+These proportions describe the composition of reporting activity. They should not be interpreted as changes in counts without considering the total volume. For example, the Noise group accounted for 19.4% of January--October requests in 2026 compared with 21.9% in 2024, yet the counts were 646,653 and 622,800 respectively.
+
+To examine more specific patterns, we selected six complaint categories for a daily interactive Plotly visualization: Noise, Illegal Parking, Heat/Hot Water, Plumbing, Traffic, and Air Quality. The analysis combined noise-related labels and capitalization variants of plumbing. Heat and hot water showed clear winter peaks; noise generally increased during warmer months; illegal parking exhibited a comparatively stable within-year pattern and an upward trend across years. Plumbing, traffic, and air quality displayed short-term peaks without a clear recurring annual pattern in the visual exploration.
+
+The noise pattern motivated an additional comparison between the first and second halves of the two complete calendar years. In 2024, average daily noise requests increased from 1,808.34 to 2,303.90 (27.40%); the corresponding increase was 12.37% in 2025. The variation between years cautions against treating these observations as evidence of a stable seasonal law. Weather, events, or other contextual data would be needed to investigate potential drivers.
+
+The [Complaint Type Analysis](spatial_analysis.html#complaint-type-analysis) section contains the existing annual interactive composition figures, and [Daily Trends by Complaint Type](spatial_analysis.html#daily-trends-by-complaint-type) presents the selected complaint time series.
+
+## 5. Service request closure time
+
+We examined the elapsed time from request creation to recorded closure. Across the full study window, the source analysis identified 10,204,377 eligible closed requests, with a median duration of 7.29 hours and a mean of approximately 240 hours. The large mean--median difference and 90th percentile of approximately 433 hours indicate a strongly right-skewed distribution. Thus, median and interquartile range are particularly informative descriptions.
+
+For borough-by-year comparisons, we restricted to eligible closed requests with known boroughs, finite nonnegative durations, and creation dates in January--October. We visualized distributions using a `log1p` transformation, which permits zero-hour records. Individual outlier points were hidden in the boxplots for readability, not removed from the calculation of summaries.
+
+  --------------------------------------------------------------------------------
+  Borough             Median hours, 2024   Median hours, 2025   Median hours, 2026
+  ----------------- -------------------- -------------------- --------------------
+  Bronx                             11.5                 9.58                 12.5
+
+  Brooklyn                          5.52                 5.30                 7.38
+
+  Manhattan                         6.98                 8.11                10.30
+
+  Queens                            5.31                 3.88                 4.82
+
+  Staten Island                     12.2                 13.9                 11.7
+  --------------------------------------------------------------------------------
+
+![Figure 7. Closure-time distributions by borough and year for eligible January--October closed requests. The plot uses a log1p scale; the table reports medians in original hours.](spatial_analysis_files/figure-html/closure_boxplot-1.png)
+
+Queens had the shortest median in all three years. Manhattan's median increased continuously, from 6.98 hours in 2024 to 10.30 hours in 2026, an increase of approximately 47.6%. Four boroughs had longer medians in 2026 than in 2025; Staten Island was the exception, decreasing from 13.9 to 11.7 hours. Brooklyn had the largest total request count but not the longest median closure time, suggesting that volume alone is insufficient to describe observed closure patterns.
+
+The [Service Request Closure Analysis](spatial_analysis.html#service-request-closure-analysis) section provides the full counts, quartiles, and means. Closure status is an administrative outcome and does not independently verify that a resident's underlying problem was resolved. Differences in complaint types, agencies, complexity, and follow-up time may influence the observed summaries.
+
+# Additional Analysis: Modeling Service Responsiveness
+
+## Research question and outcome
+
+Do the five boroughs differ in their probability of administrative closure within 24 hours after adjustment for complaint composition and calendar characteristics? The threshold is an analytical choice, not an official NYC 311 service standard.
+
+The outcome equals one for a recorded closure within 24 hours (including exactly 24 hours), and zero for closure after 24 hours or an eligible request still open after at least 24 hours of observation. Assigned, In Progress, Open, Pending and Started are treated as still-open statuses in the implemented classification. Records with unresolved status, inconsistent status and closure dates, invalid or ambiguous timestamps, negative elapsed durations, insufficient follow-up or missing required covariates are excluded. The current implementation uses November 10, 2026 at midnight (New York time) as a common assumed snapshot and excludes closure timestamps after this cutoff. The exact source-specific extraction times and the interpretation of non-closed statuses have not been independently verified; see Limitations.
+
+| Sample selection stage | Requests |
+|:---|---:|
+| Cleaned dataset | 10,531,510 |
+| Valid IDs and unique snapshots | 10,531,510 |
+| Determinable 24-hour outcome | 10,464,843 |
+| January–October 2024–2026 | 9,148,469 |
+| Final eligible regression sample | 9,140,439 |
+
+Of the eligible requests, 5,485,238 (60.01%) were closed within 24 hours and 3,655,201 were not. The analysis uses the same sample for all three models.
+
+## Statistical methods
+
+For computational efficiency, requests sharing the same borough, broad complaint group, year, month and weekday were aggregated into success and failure counts. All 8,400 possible covariate combinations (5 × 8 × 3 × 10 × 7) were represented. For the same predictors, grouped binomial likelihood yields the same coefficient estimates as individual Bernoulli likelihood, apart from numerical precision; grouping does not eliminate dependence or unmeasured heterogeneity.
+
+For cell $g$, let $S_g$ denote the number of requests closed within 24 hours, $n_g$ the total requests and $p_g$ the modeled probability of closure within 24 hours. The grouped logistic regression uses $S_g \sim \mathrm{Binomial}(n_g,p_g)$ and a logit link.
+
+| Model | Predictors |
+|:---|:---|
+| Model 1: Crude | Borough |
+| Model 2: Complaint-adjusted | Borough + complaint group |
+| Model 3: Fully adjusted | Borough + complaint group + year + month + weekday |
+
+All predictors are categorical. Queens is the borough reference; the remaining reference categories are Parking & Transportation, 2024, January and Monday. Exponentiated borough coefficients represent odds ratios relative to Queens. Model 3 assumes a common borough log-odds contrast across the included categories and calendar strata.
+
+## Exploratory comparisons
+
+![Figure 8. Complaint composition within each borough in the eligible regression sample.](regression_analysis_files/figure-html/fig1b-1.png)
+
+![Figure 9. Observed 24-hour closure rates by borough and complaint group.](regression_analysis_files/figure-html/unnamed-chunk-5-1.png)
+
+These comparisons motivate adjustment for complaint composition. The eight broad groups provide a consistent set of categories across boroughs, but may conceal differences in severity, specific complaint labels and agency procedures. The regression assesses average modeled associations, not a separate borough effect for every complaint group.
+
+## Regression results
+
+| Borough | Crude OR | Complaint-adjusted OR | Fully adjusted OR | Quasibinomial 95% CI (fully adjusted) |
+|:---|---:|---:|---:|:---|
+| Queens | 1.000 | 1.000 | 1.000 | Reference |
+| Brooklyn | 0.770 | 0.872 | 0.871 | 0.843–0.900 |
+| Manhattan | 0.690 | 0.766 | 0.765 | 0.737–0.793 |
+| Staten Island | 0.671 | 1.125 | 1.122 | 1.06–1.19 |
+| Bronx | 0.710 | 1.127 | 1.123 | 1.08–1.17 |
+
+*Table: Borough odds ratios relative to Queens. Quasibinomial confidence intervals are shown at the precision available in the regression output.*
+
+![Figure 10. Crude and adjusted borough odds ratios. The figure displays conventional binomial intervals; the quasibinomial intervals in the table better reflect extra-binomial variation under the sensitivity model.](regression_analysis_files/figure-html/fig2-1.png)
+
+All four non-reference boroughs had lower crude odds of closure within 24 hours than Queens. After adjustment for complaint group, the estimated associations for the Bronx and Staten Island reversed direction. Adding calendar predictors produced comparatively small further changes. In Model 3, Brooklyn and Manhattan had estimated odds 12.9% and 23.5% lower than Queens, respectively; Staten Island and the Bronx had estimated odds approximately 12% higher. These are odds comparisons, not percentage-point changes in probabilities. Differences between crude and adjusted odds ratios cannot be attributed entirely to confounding because odds ratios are non-collapsible.
+
+## Standardized closure probabilities
+
+For each borough, we predicted closure probabilities under Model 3 using the same pooled empirical distribution of complaint groups and calendar characteristics. Predicted cell probabilities were averaged using cell request counts as weights. This marginal standardization provides a model-based comparison under a common observed covariate distribution.
+
+| Borough | Observed rate | Standardized probability | Difference vs. Queens |
+|:---|---:|---:|---:|
+| Queens | 66% | 61% | Reference |
+| Brooklyn | 60% | 59% | −1.6 pp |
+| Manhattan | 57% | 58% | −3.2 pp |
+| Staten Island | 56% | 62% | +1.4 pp |
+| Bronx | 58% | 62% | +1.4 pp |
+
+*Probabilities are rounded to whole percentages in the source output; differences are computed from the unrounded standardized probabilities and reported in percentage points (pp).*
+
+![Figure 11. Observed and standardized probabilities of closure within 24 hours.](regression_analysis_files/figure-html/fig3-1.png)
+
+Standardization narrowed the range of estimated probabilities from approximately 56–66% to 58–62%. This illustrates that the observed composition of requests matters when interpreting geographic differences. The standardized quantities are point estimates, not causal effects; uncertainty intervals for these probabilities were not calculated in the current analysis.
+
+## Model assessment and sensitivity analysis
+
+All three models converged without aliased coefficients. The Pearson dispersion statistics for Models 1, 2 and 3 were approximately 563, 42.2 and 40.5, respectively, indicating substantial extra-binomial variation or lack of fit. The smallest aggregated cell contained 13 requests, and two cells contained no successes.
+
+We refitted Model 3 with a quasibinomial family. The point estimates were unchanged, while the confidence intervals widened substantially. All four non-reference borough intervals still excluded one under this sensitivity model. Quasibinomial dispersion adjustment does not resolve misspecification of the conditional mean, omitted variables or dependence across cells. We therefore emphasize estimated associations and their practical magnitude rather than very small conventional binomial p-values.
+
+See [Modeling Service Responsiveness](regression_analysis.html) for the full analysis, sample checks, model code and conventional binomial intervals. A time-to-event analysis with explicit censoring and more detailed agency or complaint predictors would be a useful future extension, but was not fitted here.
+
+# Discussion
+
+## Main findings
+
+The analysis identifies several complementary patterns in NYC’s recorded service requests. Reported demand increased between comparable periods in 2024 and 2026, both in total counts and daily averages. The geographic picture depends on scale: Brooklyn leads in overall volume, while many high-volume ZIP codes are concentrated in the Bronx. Transportation, housing and noise dominate the reported complaint composition, with meaningful shifts over time. Weekday mornings are major reporting periods, but the joint weekday-hour analysis reveals additional weekend-night concentrations. The completed-case closure analysis shows that volume and observed duration do not necessarily move together across boroughs. The fixed-horizon analysis extends these comparisons: the Bronx and Staten Island have lower crude odds than Queens but higher modeled odds after adjustment, while Brooklyn and Manhattan retain lower adjusted odds.
+
+Together, these findings demonstrate why a single citywide count is an incomplete description of 311 activity. Geographic, temporal, and complaint-specific summaries offer distinct perspectives, while closure data describe a separate administrative process. The website's visualizations provide a way to explore these dimensions without assuming that any single metric measures service quality.
+
+## Limitations
+
+- **Reporting behavior and geographic comparability:** Requests reflect recorded concerns rather than all incidents. Reporting access, repeated reports, population size, land use and exposure may affect counts. Borough and ZIP totals are not population-normalized; ZCTAs approximate postal ZIP areas.
+- **Time coverage and measurement:** The final month is incomplete. Matching January–October improves calendar comparability but does not equalize all follow-up durations. Hourly analyses require valid local timestamps.
+- **Category construction:** The eight project-defined groups can conceal variation in specific complaint types, agency practices and severity. A change in group share does not necessarily imply the same change in counts.
+- **Closure and selection:** The completed-case duration summaries exclude requests still open at extraction and can be affected by right-censoring. The fixed-horizon analysis includes eligible open requests and requires at least 24 hours of assumed observation, but excludes records with unreliable or inconsistent outcomes. Recorded administrative closure is not independent evidence that a problem was resolved.
+- **Snapshot and status assumptions:** The current regression assigns November 10, 2026, 00:00 (America/New_York) to all source files. This is an assumed cutoff, not a verified exact extraction timestamp. Using midnight both as a conservative observation bound and as a strict upper bound for valid closure timestamps can exclude requests legitimately closed later that day. The exact extraction times should be verified against the data acquisition records, and the cutoff logic and estimates updated if needed. The still-open status mapping is based on the implemented classification rather than independently verified agency-specific definitions.
+- **Model specification and dependence:** Model 3 includes broad complaint categories and calendar predictors but not agency, severity, building-level clustering, hour or detailed complaint types. The large dispersion statistic suggests important residual heterogeneity or lack of fit. Quasibinomial intervals account for a common dispersion factor but do not guarantee valid inference under arbitrary dependence or misspecification. Standardized probabilities have no uncertainty intervals in the current analysis. The associations are not causal effects or an assessment of municipal service quality.
+
+## Conclusion
+
+Recent 311 records offer a valuable, though imperfect, perspective on the city’s reported needs. Our project converts a large administrative dataset into a consistent analysis resource and accessible visualizations. The results show where reporting is concentrated, when it peaks, how complaint composition changes and how administrative closure varies. Importantly, accounting for the mix of requests changes the borough comparisons, demonstrating why raw closure rates alone are insufficient to rank service responsiveness. Population denominators, finer complaint and agency information, verified follow-up timestamps and more flexible models could deepen these insights.
+
+# Reproducibility and Project Materials
+
+The [GitHub repository](https://github.com/YijiaWang-1/final_project) contains the R Markdown workflows, website pages and supporting assets. The project README identifies the [data-v1 release](https://github.com/YijiaWang-1/final_project/releases/tag/data-v1) as the source of the data snapshot. Download `requests_clean.rds` into `data/` for analysis, or obtain all 13 raw CSV files and follow the cleaning workflow. If the CSV folder is placed inside the project root, the cleaning input path must be `P8105_fianl_data`; if using the original sibling-folder layout, retain `../P8105_fianl_data`. Preserve filenames and document the extraction timestamps and status definitions.
+
+The core workflows are `data_cleaning.Rmd`, `spatial_analysis.Rmd`, `temporal_analysis.Rmd` and `regression_analysis.Rmd`. Run cleaning only when rebuilding the cleaned dataset; otherwise use the fixed RDS snapshot. The spatial analysis requires `geo_data/nyc_zcta.geojson`. The main dependencies include tidyverse, lubridate, sf, leaflet, plotly, broom, scales, knitr and rmarkdown. Processing the complete dataset requires substantial memory.
+
+This report summarizes the existing rendered analysis outputs and references their generated figures using project-relative paths. It does not load the large RDS or refit models when rendered. Regenerate the analysis pages first whenever the source data, eligibility rules or model specification change; then refresh this report's numerical summaries and render it. Preserve the figure directories when publishing the website. The current regression numbers come from the latest rendered regression page supplied for this revision.
+
+Explore the [spatial analysis](spatial_analysis.html), [temporal analysis](temporal_analysis.html), [regression analysis](regression_analysis.html), [data documentation](data_sources.html), [original proposal](proposal.html) and [project homepage](index.html) for supporting details. Interactive map tiles require internet connectivity.
+
+# References
+
+-   NYC 311. [About NYC 311](https://portal.311.nyc.gov/about-nyc-311/).
+-   NYC Open Data. [311 Service Requests from 2020 to Present](https://data.cityofnewyork.us/Social-Services/311-Service-Requests-from-2020-to-Present/erm2-nwe9/about_data); [dataset update notes](https://www.nyc.gov/opendata/news/all-news/311-Service-Requests-Updates).
+-   Wang, L., Qian, C., Kats, P., Kontokosta, C., & Sobolevsky, S. (2017). Structure of 311 service requests as a signature of urban location. *PLOS ONE*, 12(10), e0186314. <https://doi.org/10.1371/journal.pone.0186314>.
+-   *Quantifying spatial under-reporting disparities in resident crowdsourcing*. (2024). *Nature Computational Science*. <https://doi.org/10.1038/s43588-023-00572-6>.
+-   P8105 Fall 2025 project. [The Pulse of NYC: Weather, Events, and the Subway --- Project Report](https://nycmta.github.io/report.html). Presentation reference.

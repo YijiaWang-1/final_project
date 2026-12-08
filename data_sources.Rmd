@@ -1,0 +1,224 @@
+---
+title: "Data & Methodology"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+    toc_float: true
+---
+
+<style>
+.section.level2 {
+  position: relative;
+}
+
+.section.level2.has-code-toggle > h2 {
+  padding-right: 115px;
+}
+
+.code-toggle {
+  position: absolute;
+  right: 0;
+  top: 2px;
+  border: 1px solid #c8d5df;
+  border-radius: 5px;
+  padding: 5px 11px;
+  background: #fff;
+  color: #355c77;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.code-toggle:hover,
+.code-toggle:focus-visible {
+  background: #edf4f8;
+  border-color: #7190a4;
+}
+
+.code-details {
+  margin: 0.8em 0 1.6em;
+}
+
+.code-details.enhanced summary {
+  display: none;
+}
+
+.code-details pre {
+  max-height: 460px;
+  overflow: auto;
+  font-size: 12.5px;
+  line-height: 1.55;
+  background: #f6f8fa;
+  border: 1px solid #dce4ea;
+}
+
+.code-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.code-heading h2 {
+  flex: 1;
+  min-width: 0;
+}
+
+.code-heading .code-toggle {
+  position: static;
+  flex-shrink: 0;
+}
+</style>
+
+```{r setup, include=FALSE}
+source_lines = readLines("data_cleaning.Rmd", warn = FALSE, encoding = "UTF-8")
+
+show_code = function(chunk_name) {
+  start = grep(paste0("^\\x60{3}\\{r ", chunk_name, "[,} ]"), source_lines)
+  stopifnot(length(start) == 1)
+
+  end = which(seq_along(source_lines) > start & source_lines == "```")[1]
+  stopifnot(!is.na(end))
+
+  content = paste(source_lines[(start + 1):(end - 1)], collapse = "\n")
+
+  cat('<details class="code-details"><summary>Show code</summary><pre><code>',
+      as.character(htmltools::htmlEscape(content)),
+      '</code></pre></details>\n',
+      sep = "")
+}
+```
+
+# Data Sources and Scope
+The data used in this project come from the NYC 311 Service Requests dataset, which contains records of non-emergency service requests. The project snapshot contains 10,531,510 requests created from January 1, 2024 through November 9, 2026, across 13 files. The final month is incomplete.
+
+# Data Cleaning and Processing
+
+## Import and quality checks
+The 13 CSV files were combined, and `source_file` was added to identify each file of origin. Columns were initially read as text to preserve identifiers and leading zeros in ZIP codes; the lengthy `Resolution Description` field was excluded. Important columns were renamed, such as `Unique Key` to `unique_key` and `Created Date` to `created_date`. Missing and duplicate request IDs were checked.
+
+```{r show_import, results='asis', echo=FALSE}
+show_code("import_data")
+```
+
+## Dates and closure time
+The three timestamp fields—`created_date`, `closed_date`, and `resolution_updated_date`—were parsed in the `America/New_York` time zone. Original timestamps remain available in the source CSV files. Separate flags identify nonblank timestamps that could not be parsed and timestamps falling in the repeated autumn hour.
+
+When clocks move forward, local times in the skipped hour do not exist. When clocks move backward, times from 1:00 to 1:59 a.m. occur twice; without a UTC offset, the original text does not identify which occurrence is intended. These uncertain timestamps were set to missing rather than assigned an arbitrary instant.
+
+Date-only fields (`created_day`, `year`, `month`, and `weekday`) were derived separately from the original creation date, so an uncertain hour does not automatically remove a request from daily or monthly counts.
+
+In an earlier scan of the 13 source files, the following field-level counts were found. Percentages use 10,531,510 requests as the denominator. The fields can overlap within a request, so these counts should not be added to obtain the number of distinct requests. These counts should be checked against the released data before publication.
+
+| Timestamp field | Spring skipped hour | Autumn repeated hour | Autumn share of requests |
+|:--|--:|--:|--:|
+| `created_date` | 2 | 2,367 | 0.0225% |
+| `closed_date` | 14 | 1,777 | 0.0169% |
+| `resolution_updated_date` | 22 | 1,764 | 0.0167% |
+
+Alternative approaches include recovering a time-zone offset from an authoritative source, assigning one of the two possible instants, or examining both possibilities in a sensitivity analysis. An arbitrary choice can shift an elapsed time by an hour. The existing cleaning code instead uses missing timestamps when the instant is uncertain.
+
+`closure_hours` measures elapsed time between the parsed creation and closing timestamps. If either is missing, the duration is missing too; it is not replaced with zero. Negative durations are flagged in `negative_closure` and set to missing in `closure_hours_valid`, while zero durations are retained. Closure-time analyses use closed records with an available, nonnegative `closure_hours_valid`.
+
+```{r show_dates, results='asis', echo=FALSE}
+show_code("clean_dates")
+```
+
+## ZIP codes and boroughs
+`incident_zip_raw` preserves the original ZIP value. For `incident_zip`, surrounding spaces were trimmed; blank values, values that are not five digits, and the placeholder `00000` were set to missing. The `zip_invalid_format` and `zip_placeholder` flags distinguish the last two cases. ZIP format alone does not establish that a ZIP matches a geographic boundary.
+
+For `borough`, spaces were trimmed and names converted to uppercase; blank values and `UNSPECIFIED` were set to missing. Requests themselves were retained.
+
+```{r show_zip, results='asis', echo=FALSE}
+show_code("clean_zip_borough")
+```
+
+## Geographic coordinates
+`longitude` and `latitude` were extracted as numeric values from the `POINT` text in `location`, which was retained. Missing or unparseable locations can lead to missing coordinates; affected requests remain available for analyses that do not require a location. No geographic boundary matching or coordinate correction is performed in this step.
+
+```{r show_coordinates, results='asis', echo=FALSE}
+show_code("clean_coordinates")
+```
+
+## Analysis variables and request groups
+`complete_month` flags records created before November 2026, `is_closed` identifies records whose status is `Closed`, and `closure_analysis_eligible` identifies closed records with an available, nonnegative closure time. Closure-time comparisons may reflect differences in request types and the exclusion of requests that were still open.
+
+The original `complaint_type` is retained, and a project-defined `request_group` combines related types into eight broader categories. Examples below illustrate the mapping; they are not exhaustive.
+
+- **Noise:** Complaint types beginning with “Noise,” including noise reports from different settings.
+- **Parking & Transportation:** Parking and transportation concerns, such as illegal parking, blocked driveways, abandoned vehicles, and traffic signal conditions.
+- **Housing & Buildings:** Building and indoor conditions, including heat or hot water, plumbing, water leaks, and electrical issues.
+- **Sanitation & Waste:** Sanitation and disposal concerns, including dirty conditions, illegal dumping, missed collection, and street sweeping complaints.
+- **Water & Sewer:** Water and sewer issues, such as water system and sewer complaints, water quality, and standing water.
+- **Streets, Parks & Trees:** Conditions affecting public spaces and infrastructure, including street and sidewalk conditions, damaged trees, snow or ice, and graffiti.
+- **Animals & Environmental Health:** Animal and environmental concerns, such as rodents, animal abuse, air quality, and smoking complaints.
+- **Other Services & Unspecified:** Complaint types that do not match the groups above, including missing or unspecified types.
+
+The group assignment follows the rules in the cleaning code; it is a project-specific classification rather than an official NYC 311 grouping. No proportions are precomputed.
+
+```{r show_groups, results='asis', echo=FALSE}
+show_code("group_request_types")
+```
+
+# Analysis Data Dictionary
+| Variable | Description |
+|:--|:--|
+| `unique_key` | Unique request identifier. |
+| `source_file` | Original CSV filename. |
+| `created_day`, `year`, `month`, `weekday` | Calendar date and derived fields; weekday uses Monday = 1. |
+| `created_date`, `closed_date` | Parsed New York timestamps; uncertain transition times are missing. |
+| `complaint_type`, `request_group` | Original complaint type and project-defined group. |
+| `borough`, `incident_zip` | Cleaned borough and ZIP code; unavailable or invalid entries are missing. |
+| `incident_zip_raw` | Original ZIP value. |
+| `location`, `longitude`, `latitude` | Original location and extracted coordinates. |
+| `status`, `agency_name`, `police_precinct` | Request status, agency, and precinct. |
+| `closure_hours`, `closure_hours_valid` | Elapsed closure time and the version with negative values set to missing. |
+| `negative_closure`, parsing and ambiguity flags | Indicate negative durations, parsing failures, and ambiguous autumn timestamps. |
+| `is_closed`, `closure_analysis_eligible`, `complete_month` | Flags for status, closure-time eligibility, and complete-month analyses. |
+
+# Access and Reproducibility
+For downstream analyses, download `requests_clean.rds` from the [data-v1 release](https://github.com/YijiaWang-1/final_project/releases/tag/data-v1) and place it in the project's `data` folder. The cleaned data can then be read in R:
+
+```{r, eval=FALSE}
+requests_clean = readRDS("data/requests_clean.rds")
+```
+
+To reproduce the cleaning process, download the 13 source CSV files from the same release, preserve their filenames, and follow the project [README](https://github.com/YijiaWang-1/final_project#readme). The full cleaning workflow is documented in [data_cleaning.Rmd](https://github.com/YijiaWang-1/final_project/blob/data-v1/data_cleaning.Rmd).
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.code-details').forEach(function (details, index) {
+    var section = details.closest('.section.level2');
+    var heading = section && section.querySelector('h2');
+
+    if (!heading) return;
+
+    details.id = 'cleaning-code-' + (index + 1);
+
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'code-toggle';
+    button.setAttribute('aria-controls', details.id);
+    button.setAttribute('aria-expanded', String(details.open));
+    button.textContent = details.open ? 'Hide code' : 'Show code';
+
+    button.addEventListener('click', function () {
+      details.open = !details.open;
+    });
+
+    details.addEventListener('toggle', function () {
+      button.setAttribute('aria-expanded', String(details.open));
+      button.textContent = details.open ? 'Hide code' : 'Show code';
+    });
+
+    section.classList.add('has-code-toggle');
+    var row = document.createElement('div');
+    row.className = 'code-heading';
+    heading.parentNode.insertBefore(row, heading);
+    row.appendChild(heading);
+    row.appendChild(button);
+    details.classList.add('enhanced');
+  });
+});
+</script>

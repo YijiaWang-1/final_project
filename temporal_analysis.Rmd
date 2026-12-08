@@ -1,0 +1,328 @@
+---
+title: "Temporal Patterns"
+author: "Haoyuan Dou (hd2651)"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+library(tidyverse)
+library(lubridate)
+library(plotly)
+
+knitr::opts_chunk$set(
+  message = FALSE,
+  warning = FALSE,
+  fig.width = 10,
+  fig.height = 6
+)
+```
+
+# Introduction
+
+In this section, we look at how NYC 311 service requests change over time. Using data from January 2024 to November 2026, we compare request volume across years, months, days of the week, and hours of the day. We also build on the previous analysis by examining weekly and hourly patterns together.
+
+# Data Preparation
+```{r load_data}
+temporal_df = 
+  readRDS("data/requests_clean.rds") |>
+  select(
+    unique_key,
+    created_date,
+    created_day,
+    year,
+    month,
+    weekday,
+    complete_month,
+    complaint_type,
+    request_group
+  )
+```
+
+```{r}
+dim(temporal_df)
+names(temporal_df)
+```
+
+# Annual Trends
+
+To ensure a fair comparison across years, we restrict the annual analysis to January through October of each year because the observation period in 2026 is incomplete.
+
+```{r annual_summary}
+annual_df = 
+  temporal_df |>
+  filter(complete_month, month <= 10) |>
+  group_by(year) |>
+  summarize(
+    n_requests = n(),
+    n_days = n_distinct(created_day),
+    avg_daily = n_requests / n_days
+  )
+
+annual_df
+```
+
+```{r}
+annual_df = 
+  annual_df |>
+  arrange(year) |>
+  mutate(
+    growth_rate = 
+      (n_requests - lag(n_requests)) /
+      lag(n_requests) * 100
+  )
+
+annual_df
+```
+
+```{r annual_plot}
+annual_df |>
+  ggplot(aes(x = factor(year), y = n_requests,
+             fill = factor(year))) +
+  geom_col(width = 0.6) +
+  scale_fill_manual(
+    values = c("#69D2F2", "#075778", "#BF5540")
+  ) +
+  scale_y_continuous(labels = scales::comma) +
+  labs(
+    title = "Annual NYC 311 Request Volume",
+    subtitle = "January to October, 2024-2026",
+    x = "Year",
+    y = "Number of Requests"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+From January to October, the number of NYC 311 service requests increased from 2.85 million in 2024 to 3.02 million in 2025 and 3.34 million in 2026. The year-over-year growth rates were 5.92% and 10.60%, respectively.
+
+The daily average also increased, from 9341 requests in 2024 to 10979 in 2026. Overall, request volume grew by approximately 17.15% between 2024 and 2026. However, more requests do not necessarily mean that city services became less efficient.
+
+# Monthly Trends
+
+To account for differences in the number of days across months, we calculate the average daily number of requests for each complete month.
+
+```{r monthly_summary}
+monthly_df = 
+  temporal_df |>
+  filter(complete_month) |>
+  group_by(year, month) |>
+  summarize(
+    n_requests = n(),
+    n_days = n_distinct(created_day),
+    avg_daily = n_requests / n_days
+  )
+
+monthly_df
+```
+
+```{r monthly_plot}
+monthly_df |>
+  ggplot(aes(x = month, y = avg_daily,
+             color = factor(year))) +
+  geom_line() +
+  geom_point() +
+  scale_color_manual(
+    values = c("#69D2F2" ,"#075778", "#BF5540")
+  ) +
+  scale_x_continuous(
+    breaks = 1:12,
+    labels = month.abb
+  ) +
+  scale_y_continuous(labels = scales::comma) +
+  labs(
+    title = "Monthly Average Daily Requests",
+    subtitle = "Complete months from 2024 to 2026",
+    x = "Month",
+    y = "Average Daily Requests",
+    color = "Year"
+  ) +
+  theme_minimal() + 
+  theme(legend.position = "bottom")
+```
+The monthly patterns differ somewhat across the three years. In 2024, the daily average was lowest in February (8291) and highest in September (10223). In 2025, January had the highest daily average at 11232 requests.
+
+For every month from January to October, the daily average in 2026 was higher than in both previous years. February 2026 stood out with approximately 11950 requests per day, the highest monthly average in our dataset.
+
+The overall monthly patterns are not entirely consistent across years. This may partly reflect differences in seasonal patterns across complaint types, as explored in the previous complaint-specific analysis.
+
+# Day-of-Week Patterns
+
+To examine weekly patterns in NYC 311 service requests, we compare the average daily number of requests across the seven days of the week using all complete months.
+
+```{r weekday_summary}
+weekday_df = 
+  temporal_df |>
+  filter(complete_month) |>
+  group_by(weekday) |>
+  summarize(
+    n_requests = n(),
+    n_days = n_distinct(created_day),
+    avg_daily = n_requests / n_days
+  )
+
+weekday_df
+```
+
+```{r weekday_weekend}
+weekday_weekend_df = 
+  weekday_df |>
+  mutate(
+    day_type = case_when(
+      weekday <= 5 ~ "Weekday", 
+      weekday >= 6 ~ "Weekend"
+    )
+  ) |>
+  group_by(day_type) |>
+  summarize(
+    n_requests = sum(n_requests),
+    n_days = sum(n_days),
+    avg_daily = n_requests / n_days
+  )
+
+weekday_weekend_df
+```
+
+```{r weekday_plot}
+weekday_df |>
+  mutate(
+    day_type = case_when(
+      weekday <= 5 ~ "Weekday", 
+      weekday >= 6 ~ "Weekend"
+    )
+  ) |>
+  ggplot(aes(x = factor(weekday), y = avg_daily,
+             fill = day_type)) +
+  geom_col(width = 0.6) +
+  scale_x_discrete(
+    labels = c("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+  ) +
+  scale_fill_manual(
+    values = c("#075778", "#BF5540")
+  ) +
+  scale_y_continuous(labels = scales::comma) +
+  labs(
+    title = "Average Daily Requests by Day of the Week",
+    subtitle = "Complete months from 2024 to 2026",
+    x = "Day of the Week",
+    y = "Average Daily Requests",
+    fill = "Day Type"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+```
+Monday had the highest daily average, with about 10749 requests, followed by Tuesday with 10686. Saturday had the lowest average at 9197 requests.
+
+On average, there were 10411 requests per day on weekdays and 9305 on weekends. Weekend request volume was about 10.62% lower than weekday volume.
+
+This difference may be related to residents' daily activities and reporting habits, although our analysis cannot determine the exact reasons.
+
+# Hourly Patterns
+
+To explore intraday patterns in NYC 311 service requests, we examine the distribution of requests across the 24 hours of the day using complete months and valid creation timestamps. All hours are based on New York local time.
+
+```{r hourly_summary}
+hourly_df = 
+  temporal_df |>
+  select(created_date, complete_month) |>
+  filter(complete_month, !is.na(created_date)) |>
+  mutate(hour = lubridate::hour(created_date)) |>
+  group_by(hour) |>
+  summarize(
+    n_requests = n()
+  ) |>
+  mutate(
+    proportion = n_requests / sum(n_requests) * 100
+  )
+
+hourly_df
+```
+
+```{r hourly_plot}
+hourly_df |>
+  ggplot(aes(x = hour, y = proportion)) +
+  geom_col(fill = "#075778", width = 0.8) +
+  scale_x_continuous(
+    breaks = seq(0, 23, by = 1)
+  ) +
+  labs(
+    title = "Hourly Distribution of NYC 311 Requests",
+    subtitle = "Complete months from 2024 to 2026",
+    x = "Hour of the Day (New York Local Time)",
+    y = "Percentage of Requests (%)"
+  ) +
+  theme_minimal()
+```
+Of the 10448640 requests from complete months, we excluded 1457 because their creation timestamps were missing.
+
+Requests were least frequent at 4 a.m., accounting for only 1.16% of valid requests. The volume increased rapidly in the morning and peaked at 10 a.m., with 628409 requests (6.02%).
+
+Request volume then gradually declined during the afternoon, with a small increase around 9 to 10 p.m. This daily pattern may reflect both when problems occur and when residents choose to report them.
+
+# Interactive Temporal Heatmap
+
+To further explore weekly and hourly patterns, we combine the day of the week and hour of the day in an interactive heatmap. The number of requests in each time interval is divided by the number of observed days for the corresponding day of the week.
+
+```{r heatmap_summary}
+heatmap_df = 
+  temporal_df |>
+  select(created_date, weekday, complete_month) |>
+  filter(complete_month, !is.na(created_date)) |>
+  mutate(hour = lubridate::hour(created_date)) |>
+  group_by(weekday, hour) |>
+  summarize(
+    n_requests = n()
+  ) |>
+  ungroup() |>
+  left_join(
+    weekday_df |> select(weekday, n_days),
+    by = "weekday"
+  ) |>
+  mutate(
+    avg_requests = n_requests / n_days
+  )
+
+heatmap_df
+```
+
+```{r interactive_heatmap}
+heatmap_plot = 
+  heatmap_df |>
+  ggplot(aes(x = hour, y = factor(weekday),
+             fill = avg_requests)) +
+  geom_tile(color = "white") +
+  scale_x_continuous(breaks = 0:23) +
+  scale_y_discrete(
+    limits = as.character(7:1),
+    labels = c("Sun", "Sat", "Fri", "Thu",
+               "Wed", "Tue", "Mon")
+  ) +
+  scale_fill_gradient(
+    low = "#EAF5F9",
+    high = "#075778"
+  ) +
+  labs(
+    title = "Weekly and Hourly Patterns of NYC 311 Requests",
+    subtitle = "Complete months from 2024 to 2026",
+    x = "Hour of the Day (New York Local Time)",
+    y = "Day of the Week",
+    fill = "Average Requests"
+  ) +
+  theme_minimal()
+
+ggplotly(heatmap_plot)
+```
+
+The heatmap shows that weekday mornings, particularly from 9 to 11 a.m., tend to have higher request volumes. Tuesday at 9 a.m. had the highest average of about 697 requests, while Thursday at 3 a.m. had the lowest average of about 99 requests.
+
+An interesting pattern appears during weekend nights. Although weekends generally have fewer daily requests, Saturday at 10 p.m. averaged about 643 requests, and Sunday at midnight averaged about 566.
+
+Looking at the day of the week and hour together helps us identify patterns that are less obvious in the separate weekly and hourly plots.
+
+# Limitations
+
+There are a few limitations to our analysis. Since the dataset ends on November 9, 2026, we compare January through October across the three years and use only complete months in the other temporal analyses.
+
+We also excluded 1457 requests with missing creation timestamps from the hourly analysis and the interactive heatmap.
+
+Another limitation is that 311 records reflect reported problems rather than all problems occurring in New York City. Reporting habits and differences in complaint types may affect the patterns we observe.
+
+Finally, our analysis focuses on request volume, not how quickly requests are resolved. An increase in requests does not necessarily indicate poorer service efficiency. Closure times are examined separately in the next part of the project.

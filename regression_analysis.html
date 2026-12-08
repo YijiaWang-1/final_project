@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+
+<meta name="author" content="Yijia Wang (yw4886)" />
+
+
+<title>Modeling Service Responsiveness</title>
+
+<script src="site_libs/header-attrs-2.32/header-attrs.js"></script>
+<script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="site_libs/bootstrap-3.3.5/css/bootstrap.min.css" rel="stylesheet" />
+<script src="site_libs/bootstrap-3.3.5/js/bootstrap.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/html5shiv.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/respond.min.js"></script>
+<style>h1 {font-size: 34px;}
+       h1.title {font-size: 38px;}
+       h2 {font-size: 30px;}
+       h3 {font-size: 24px;}
+       h4 {font-size: 18px;}
+       h5 {font-size: 16px;}
+       h6 {font-size: 12px;}
+       code {color: inherit; background-color: rgba(0, 0, 0, 0.04);}
+       pre:not([class]) { background-color: white }</style>
+<script src="site_libs/jqueryui-1.13.2/jquery-ui.min.js"></script>
+<link href="site_libs/tocify-1.9.1/jquery.tocify.css" rel="stylesheet" />
+<script src="site_libs/tocify-1.9.1/jquery.tocify.js"></script>
+<script src="site_libs/navigation-1.1/tabsets.js"></script>
+<link href="site_libs/highlightjs-9.12.0/default.css" rel="stylesheet" />
+<script src="site_libs/highlightjs-9.12.0/highlight.js"></script>
+
+<style type="text/css">
+  code{white-space: pre-wrap;}
+  span.smallcaps{font-variant: small-caps;}
+  span.underline{text-decoration: underline;}
+  div.column{display: inline-block; vertical-align: top; width: 50%;}
+  div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+  ul.task-list{list-style: none;}
+    </style>
+
+<style type="text/css">code{white-space: pre;}</style>
+<script type="text/javascript">
+if (window.hljs) {
+  hljs.configure({languages: []});
+  hljs.initHighlightingOnLoad();
+  if (document.readyState && document.readyState === "complete") {
+    window.setTimeout(function() { hljs.initHighlighting(); }, 0);
+  }
+}
+</script>
+
+
+
+
+
+
+<link rel="stylesheet" href="styles.css" type="text/css" />
+
+
+
+<style type = "text/css">
+.main-container {
+  max-width: 940px;
+  margin-left: auto;
+  margin-right: auto;
+}
+img {
+  max-width:100%;
+}
+.tabbed-pane {
+  padding-top: 12px;
+}
+.html-widget {
+  margin-bottom: 20px;
+}
+button.code-folding-btn:focus {
+  outline: none;
+}
+summary {
+  display: list-item;
+}
+details > summary > p:only-child {
+  display: inline;
+}
+pre code {
+  padding: 0;
+}
+</style>
+
+
+<style type="text/css">
+.dropdown-submenu {
+  position: relative;
+}
+.dropdown-submenu>.dropdown-menu {
+  top: 0;
+  left: 100%;
+  margin-top: -6px;
+  margin-left: -1px;
+  border-radius: 0 6px 6px 6px;
+}
+.dropdown-submenu:hover>.dropdown-menu {
+  display: block;
+}
+.dropdown-submenu>a:after {
+  display: block;
+  content: " ";
+  float: right;
+  width: 0;
+  height: 0;
+  border-color: transparent;
+  border-style: solid;
+  border-width: 5px 0 5px 5px;
+  border-left-color: #cccccc;
+  margin-top: 5px;
+  margin-right: -10px;
+}
+.dropdown-submenu:hover>a:after {
+  border-left-color: #adb5bd;
+}
+.dropdown-submenu.pull-left {
+  float: none;
+}
+.dropdown-submenu.pull-left>.dropdown-menu {
+  left: -100%;
+  margin-left: 10px;
+  border-radius: 6px 0 6px 6px;
+}
+</style>
+
+<script type="text/javascript">
+// manage active state of menu based on current page
+$(document).ready(function () {
+  // active menu anchor
+  href = window.location.pathname
+  href = href.substr(href.lastIndexOf('/') + 1)
+  if (href === "")
+    href = "index.html";
+  var menuAnchor = $('a[href="' + href + '"]');
+
+  // mark the anchor link active (and if it's in a dropdown, also mark that active)
+  var dropdown = menuAnchor.closest('li.dropdown');
+  if (window.bootstrap) { // Bootstrap 4+
+    menuAnchor.addClass('active');
+    dropdown.find('> .dropdown-toggle').addClass('active');
+  } else { // Bootstrap 3
+    menuAnchor.parent().addClass('active');
+    dropdown.addClass('active');
+  }
+
+  // Navbar adjustments
+  var navHeight = $(".navbar").first().height() + 15;
+  var style = document.createElement('style');
+  var pt = "padding-top: " + navHeight + "px; ";
+  var mt = "margin-top: -" + navHeight + "px; ";
+  var css = "";
+  // offset scroll position for anchor links (for fixed navbar)
+  for (var i = 1; i <= 6; i++) {
+    css += ".section h" + i + "{ " + pt + mt + "}\n";
+  }
+  style.innerHTML = "body {" + pt + "padding-bottom: 40px; }\n" + css;
+  document.head.appendChild(style);
+});
+</script>
+
+<!-- tabsets -->
+
+<style type="text/css">
+.tabset-dropdown > .nav-tabs {
+  display: inline-table;
+  max-height: 500px;
+  min-height: 44px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.tabset-dropdown > .nav-tabs > li.active:before, .tabset-dropdown > .nav-tabs.nav-tabs-open:before {
+  content: "\e259";
+  font-family: 'Glyphicons Halflings';
+  display: inline-block;
+  padding: 10px;
+  border-right: 1px solid #ddd;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li.active:before {
+  content: "\e258";
+  font-family: 'Glyphicons Halflings';
+  border: none;
+}
+
+.tabset-dropdown > .nav-tabs > li.active {
+  display: block;
+}
+
+.tabset-dropdown > .nav-tabs > li > a,
+.tabset-dropdown > .nav-tabs > li > a:focus,
+.tabset-dropdown > .nav-tabs > li > a:hover {
+  border: none;
+  display: inline-block;
+  border-radius: 4px;
+  background-color: transparent;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li {
+  display: block;
+  float: none;
+}
+
+.tabset-dropdown > .nav-tabs > li {
+  display: none;
+}
+</style>
+
+<!-- code folding -->
+
+
+
+<style type="text/css">
+
+#TOC {
+  margin: 25px 0px 20px 0px;
+}
+@media (max-width: 768px) {
+#TOC {
+  position: relative;
+  width: 100%;
+}
+}
+
+@media print {
+.toc-content {
+  /* see https://github.com/w3c/csswg-drafts/issues/4434 */
+  float: right;
+}
+}
+
+.toc-content {
+  padding-left: 30px;
+  padding-right: 40px;
+}
+
+div.main-container {
+  max-width: 1200px;
+}
+
+div.tocify {
+  width: 20%;
+  max-width: 260px;
+  max-height: 85%;
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+  div.tocify {
+    width: 25%;
+  }
+}
+
+@media (max-width: 767px) {
+  div.tocify {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+.tocify ul, .tocify li {
+  line-height: 20px;
+}
+
+.tocify-subheader .tocify-item {
+  font-size: 0.90em;
+}
+
+.tocify .list-group-item {
+  border-radius: 0px;
+}
+
+.tocify-subheader {
+  display: inline;
+}
+.tocify-subheader .tocify-item {
+  font-size: 0.95em;
+}
+
+</style>
+
+
+
+</head>
+
+<body>
+
+
+<div class="container-fluid main-container">
+
+
+<!-- setup 3col/9col grid for toc_float and main content  -->
+<div class="row">
+<div class="col-xs-12 col-sm-4 col-md-3">
+<div id="TOC" class="tocify">
+</div>
+</div>
+
+<div class="toc-content col-xs-12 col-sm-8 col-md-9">
+
+
+
+
+<div class="navbar navbar-default  navbar-fixed-top" role="navigation">
+  <div class="container">
+    <div class="navbar-header">
+      <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-bs-toggle="collapse" data-target="#navbar" data-bs-target="#navbar">
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+      </button>
+      <a class="navbar-brand" href="index.html">NYC / 311</a>
+    </div>
+    <div id="navbar" class="navbar-collapse collapse">
+      <ul class="nav navbar-nav">
+        <li>
+  <a href="index.html">Home</a>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Explore
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="spatial_analysis.html">Spatial Patterns</a>
+    </li>
+    <li>
+      <a href="temporal_analysis.html">Temporal Patterns</a>
+    </li>
+    <li>
+      <a href="spatial_analysis.html#complaint-type-analysis">Complaint Profiles</a>
+    </li>
+    <li>
+      <a href="spatial_analysis.html#service-request-closure-analysis">Closure Time</a>
+    </li>
+    <li>
+      <a href="regression_analysis.html">Service Responsiveness</a>
+    </li>
+  </ul>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Data
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="data_sources.html">Data &amp; Methods</a>
+    </li>
+    <li>
+      <a href="proposal.html">Research Proposal</a>
+    </li>
+    <li>
+      <a href="https://github.com/YijiaWang-1/final_project#readme">Reproducibility</a>
+    </li>
+  </ul>
+</li>
+<li>
+  <a href="report.html">Report</a>
+</li>
+      </ul>
+      <ul class="nav navbar-nav navbar-right">
+        <li>
+  <a href="https://github.com/YijiaWang-1/final_project">GitHub</a>
+</li>
+      </ul>
+    </div><!--/.nav-collapse -->
+  </div><!--/.container -->
+</div><!--/.navbar -->
+
+<div id="header">
+
+
+
+<h1 class="title toc-ignore">Modeling Service Responsiveness</h1>
+<h4 class="author">Yijia Wang (yw4886)</h4>
+
+</div>
+
+
+<div id="introduction" class="section level1">
+<h1>1 Introduction</h1>
+<p>Research question: after adjusting for complaint group, year, month,
+and weekday, do NYC’s five boroughs still differ in the probability that
+a 311 request is closed within 24 hours?</p>
+<p>The 24-hour threshold is a project-defined analytic cutoff, not an
+official NYC 311 service standard.</p>
+</div>
+<div id="data-preparation" class="section level1">
+<h1>2 Data Preparation</h1>
+<pre class="r"><code>raw = readRDS(&quot;data/requests_clean.rds&quot;)
+
+sort(unique(raw$source_file))</code></pre>
+<pre><code>##  [1] &quot;1.24Jan_24Mar.csv&quot;    &quot;10.26Mar_26Apr.csv&quot;   &quot;11.26May_26Jun.csv&quot;   &quot;12.26Jul_26Sept.csv&quot;  &quot;13.26Oct_26Nov09.csv&quot;
+##  [6] &quot;2.24Apr_24Jun.csv&quot;    &quot;3.24Jul_24Sept.csv&quot;   &quot;4.24Oct_24Dec.csv&quot;    &quot;5.25Jan_25Mar.csv&quot;    &quot;6.25Apr_25Jun.csv&quot;   
+## [11] &quot;7.25Jul_25Sept.csv&quot;   &quot;8.25Oct_25Dec.csv&quot;    &quot;9.26Jan_26Feb.csv&quot;</code></pre>
+<pre class="r"><code>table(raw$status, useNA = &quot;always&quot;)</code></pre>
+<pre><code>## 
+##    Assigned      Closed In Progress        Open     Pending     Started Unspecified        &lt;NA&gt; 
+##       17972    10242480      172185       82991       12814        2679         389           0</code></pre>
+<pre class="r"><code>snapshot_lookup = tibble(
+  source_file = sort(unique(raw$source_file)),
+  snapshot_date = as.POSIXct(
+    &quot;2026-11-10 00:00:00&quot;,
+    tz = &quot;America/New_York&quot;
+  )
+)
+
+open_statuses = c(
+  &quot;Assigned&quot;,
+  &quot;In Progress&quot;,
+  &quot;Open&quot;,
+  &quot;Pending&quot;,
+  &quot;Started&quot;
+)
+
+if (nrow(snapshot_lookup) == 0L ||
+    any(is.na(snapshot_lookup$snapshot_date)) ||
+    anyDuplicated(snapshot_lookup$source_file) &gt; 0L ||
+    !all(unique(raw$source_file) %in% snapshot_lookup$source_file)) {
+  stop(
+    &quot;snapshot_lookup must contain one verified timestamp for every source_file. &quot;,
+    &quot;Confirm actual download timestamps with the team member who pulled the data &quot;,
+    &quot;before running the model.&quot;
+  )
+}
+
+if (length(open_statuses) == 0L ||
+    anyNA(open_statuses) ||
+    &quot;Closed&quot; %in% open_statuses ||
+    !all(open_statuses %in% raw$status)) {
+  stop(&quot;Set open_statuses to the verified still-open status categories.&quot;)
+}
+
+# Sanity check on duplicate IDs
+message(&quot;Duplicated unique_key rows in raw: &quot;, sum(duplicated(raw$unique_key)))
+
+analysis_raw = raw |&gt;
+  left_join(snapshot_lookup, by = &quot;source_file&quot;) |&gt;
+  mutate(borough = str_to_title(str_trim(borough))) |&gt;
+  transmute(
+    request_id                = unique_key,
+    source_file               = source_file,
+    created_date              = created_date,
+    closed_date               = closed_date,
+    snapshot_date             = snapshot_date,
+    borough                   = borough,
+    request_group             = request_group,
+    status                    = status,
+    is_closed                 = is_closed,
+    closure_hours_valid       = closure_hours_valid,
+    closed_date_parse_failed  = closed_date_parse_failed,
+    closed_date_ambiguous     = closed_date_ambiguous,
+    negative_closure          = negative_closure,
+    created_date_parse_failed = created_date_parse_failed,
+    created_date_ambiguous    = created_date_ambiguous,
+    existing_weekday          = weekday
+  ) |&gt;
+  filter(!is.na(request_id), str_trim(as.character(request_id)) != &quot;&quot;)
+
+if (anyDuplicated(analysis_raw$request_id) &gt; 0L) {
+  analysis_raw = analysis_raw |&gt;
+    distinct() |&gt;
+    arrange(request_id, desc(snapshot_date))
+  if (anyDuplicated(analysis_raw[c(&quot;request_id&quot;, &quot;snapshot_date&quot;)]) &gt; 0L) {
+    stop(&quot;Conflicting duplicate request snapshots: inspect before modeling.&quot;)
+  }
+  analysis_raw = analysis_raw |&gt;
+    distinct(request_id, .keep_all = TRUE)
+}</code></pre>
+</div>
+<div id="outcome-definition" class="section level1">
+<h1>3 Outcome Definition</h1>
+<pre class="r"><code>analysis_flagged = analysis_raw |&gt;
+  mutate(
+    closure_hours  = closure_hours_valid,
+    observed_hours = as.numeric(difftime(snapshot_date, created_date, units = &quot;hours&quot;)),
+    closed_within_24h = case_when(
+      is.na(created_date) |
+        coalesce(created_date_parse_failed, TRUE) |
+        coalesce(created_date_ambiguous, TRUE)                            ~ NA_integer_,
+      coalesce(closed_date_parse_failed, TRUE) |
+        coalesce(closed_date_ambiguous, TRUE) |
+        coalesce(negative_closure, TRUE)                                  ~ NA_integer_,
+      is.na(observed_hours) | observed_hours &lt; 24               ~ NA_integer_,
+      !is.na(closed_date) &amp; closed_date &gt; snapshot_date           ~ NA_integer_,
+      !is.na(closed_date) &amp; (is.na(closure_hours) | closure_hours &lt; 0) ~ NA_integer_,
+      is.na(is_closed)                                           ~ NA_integer_,
+      is_closed &amp; is.na(closed_date)                             ~ NA_integer_,
+      !is_closed &amp; !is.na(closed_date)                           ~ NA_integer_,
+      is_closed &amp; !is.na(closure_hours) &amp; closure_hours &lt;= 24     ~ 1L,
+      is_closed &amp; !is.na(closure_hours) &amp; closure_hours &gt; 24      ~ 0L,
+      !is_closed &amp; status %in% open_statuses &amp; is.na(closed_date) ~ 0L,
+
+      TRUE                                                        ~ NA_integer_
+    )
+  )</code></pre>
+<p>Rules:</p>
+<ul>
+<li>Closed in 2h or 24h -&gt; <code>closed_within_24h = 1</code></li>
+<li>Closed in 36h or 100h -&gt; <code>closed_within_24h = 0</code></li>
+<li>Still open after at least 24h of observation -&gt;
+<code>closed_within_24h = 0</code></li>
+<li>Closed but closure time missing -&gt; excluded</li>
+<li>Unparseable / ambiguous / negative closure time -&gt; excluded</li>
+<li>Observed less than 24h -&gt; excluded (uniform observation
+window)</li>
+<li>Unknown or inconsistent status, or closure after the snapshot -&gt;
+excluded</li>
+<li>Non-closed statuses are included only if verified as still
+open.</li>
+</ul>
+</div>
+<div id="analysis-eligibility" class="section level1">
+<h1>4 Analysis Eligibility</h1>
+<pre class="r"><code>analysis_eligible = analysis_flagged |&gt;
+  filter(
+    !is.na(request_id),
+    !is.na(created_date),
+    borough %in% c(&quot;Queens&quot;, &quot;Brooklyn&quot;, &quot;Manhattan&quot;, &quot;Staten Island&quot;, &quot;Bronx&quot;),
+    !is.na(request_group),
+    str_trim(as.character(request_group)) != &quot;&quot;,
+    existing_weekday %in% 1:7,
+    !is.na(closed_within_24h),
+    !is.na(observed_hours),
+    observed_hours &gt;= 24,           # uniform observation window
+    month(created_date) %in% 1:10,  # Jan-Oct only
+    year(created_date)  %in% 2024:2026,
+    as.Date(created_date, tz = &quot;America/New_York&quot;) &lt;= as.Date(&quot;2026-11-09&quot;)
+  )
+
+sample_flow = tibble(
+  stage = c(
+    &quot;Cleaned dataset (raw)&quot;,
+    &quot;Valid IDs, latest unique snapshot&quot;,
+    &quot;Determinable 24h outcome&quot;,
+    &quot;Jan-Oct 2024-2026&quot;,
+    &quot;Final eligible (valid covariates)&quot;
+  ),
+  n = c(
+    nrow(raw),
+    nrow(analysis_raw),
+    sum(!is.na(analysis_flagged$closed_within_24h)),
+    sum(!is.na(analysis_flagged$closed_within_24h) &amp;
+        !is.na(analysis_flagged$observed_hours) &amp;
+        analysis_flagged$observed_hours &gt;= 24 &amp;
+        month(analysis_flagged$created_date) %in% 1:10 &amp;
+        year(analysis_flagged$created_date)  %in% 2024:2026, na.rm = TRUE),
+    nrow(analysis_eligible)
+  )
+)
+
+sample_flow |&gt; knitr::kable(caption = &quot;Analysis sample flow&quot;)</code></pre>
+<table>
+<caption>Analysis sample flow</caption>
+<thead>
+<tr class="header">
+<th align="left">stage</th>
+<th align="right">n</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Cleaned dataset (raw)</td>
+<td align="right">10531510</td>
+</tr>
+<tr class="even">
+<td align="left">Valid IDs, latest unique snapshot</td>
+<td align="right">10531510</td>
+</tr>
+<tr class="odd">
+<td align="left">Determinable 24h outcome</td>
+<td align="right">10464843</td>
+</tr>
+<tr class="even">
+<td align="left">Jan-Oct 2024-2026</td>
+<td align="right">9148469</td>
+</tr>
+<tr class="odd">
+<td align="left">Final eligible (valid covariates)</td>
+<td align="right">9140439</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="descriptive-analysis" class="section level1">
+<h1>5 Descriptive Analysis</h1>
+<pre class="r"><code>borough_levels = c(&quot;Queens&quot;, &quot;Brooklyn&quot;, &quot;Manhattan&quot;, &quot;Staten Island&quot;, &quot;Bronx&quot;)
+
+ref_group = &quot;Parking &amp; Transportation&quot;
+stopifnot(ref_group %in% unique(as.character(analysis_eligible$request_group)))
+request_group_levels = c(
+  ref_group,
+  sort(setdiff(unique(as.character(analysis_eligible$request_group)), ref_group))
+)
+
+year_levels    = c(&quot;2024&quot;, &quot;2025&quot;, &quot;2026&quot;)
+month_labels   = c(&quot;Jan&quot;,&quot;Feb&quot;,&quot;Mar&quot;,&quot;Apr&quot;,&quot;May&quot;,&quot;Jun&quot;,&quot;Jul&quot;,&quot;Aug&quot;,&quot;Sep&quot;,&quot;Oct&quot;)
+weekday_labels = c(&quot;Mon&quot;,&quot;Tue&quot;,&quot;Wed&quot;,&quot;Thu&quot;,&quot;Fri&quot;,&quot;Sat&quot;,&quot;Sun&quot;)
+
+analysis_model_base = analysis_eligible |&gt;
+  mutate(
+    borough       = factor(borough,       levels = borough_levels),
+    request_group = factor(request_group, levels = request_group_levels),
+    year          = factor(as.character(year(created_date)), levels = year_levels),
+    month         = factor(month_labels[month(created_date)], levels = month_labels),
+    weekday       = factor(weekday_labels[existing_weekday],  levels = weekday_labels)
+  )
+
+# Post-factor conversion checks
+colSums(is.na(analysis_model_base))</code></pre>
+<pre><code>##                request_id               source_file              created_date               closed_date 
+##                         0                         0                         0                    221796 
+##             snapshot_date                   borough             request_group                    status 
+##                         0                         0                         0                         0 
+##                 is_closed       closure_hours_valid  closed_date_parse_failed     closed_date_ambiguous 
+##                         0                    221796                         0                         0 
+##          negative_closure created_date_parse_failed    created_date_ambiguous          existing_weekday 
+##                         0                         0                         0                         0 
+##             closure_hours            observed_hours         closed_within_24h                      year 
+##                    221796                         0                         0                         0 
+##                     month                   weekday 
+##                         0                         0</code></pre>
+<pre class="r"><code>table(analysis_model_base$borough,        useNA = &quot;always&quot;)</code></pre>
+<pre><code>## 
+##        Queens      Brooklyn     Manhattan Staten Island         Bronx          &lt;NA&gt; 
+##       2251251       2797552       1827782        355757       1908097             0</code></pre>
+<pre class="r"><code>table(analysis_model_base$request_group,  useNA = &quot;always&quot;)</code></pre>
+<pre><code>## 
+##       Parking &amp; Transportation Animals &amp; Environmental Health            Housing &amp; Buildings 
+##                        2464482                         198569                        2177489 
+##                          Noise   Other Services &amp; Unspecified             Sanitation &amp; Waste 
+##                        1957191                         608991                         487147 
+##         Streets, Parks &amp; Trees                  Water &amp; Sewer                           &lt;NA&gt; 
+##                         947991                         298579                              0</code></pre>
+<pre class="r"><code>table(analysis_model_base$year,           useNA = &quot;always&quot;)</code></pre>
+<pre><code>## 
+##    2024    2025    2026    &lt;NA&gt; 
+## 2820153 3006508 3313778       0</code></pre>
+<pre class="r"><code>table(analysis_model_base$month,          useNA = &quot;always&quot;)</code></pre>
+<pre><code>## 
+##    Jan    Feb    Mar    Apr    May    Jun    Jul    Aug    Sep    Oct   &lt;NA&gt; 
+## 979782 825379 884465 835529 905429 941817 951779 910834 924734 980691      0</code></pre>
+<pre class="r"><code>table(analysis_model_base$weekday,        useNA = &quot;always&quot;)</code></pre>
+<pre><code>## 
+##     Mon     Tue     Wed     Thu     Fri     Sat     Sun    &lt;NA&gt; 
+## 1373744 1374178 1335494 1334227 1327064 1189839 1205893       0</code></pre>
+<pre class="r"><code># Stop rather than letting different models silently omit different rows.
+stopifnot(
+  nrow(analysis_model_base) &gt; 0L,
+  all(complete.cases(analysis_model_base[c(
+    &quot;borough&quot;, &quot;request_group&quot;, &quot;year&quot;, &quot;month&quot;, &quot;weekday&quot;, &quot;closed_within_24h&quot;
+  )])),
+  all(borough_levels %in% analysis_model_base$borough)
+)</code></pre>
+<p><img src="regression_analysis_files/figure-html/fig1-1.png" alt="" width="768" /></p>
+<p><img src="regression_analysis_files/figure-html/fig1b-1.png" alt="" width="960" /></p>
+<pre class="r"><code>heat_data = analysis_model_base |&gt;
+  group_by(borough, request_group) |&gt;
+  summarise(
+    n    = n(),
+    rate = mean(closed_within_24h == 1L),
+    .groups = &quot;drop&quot;
+  )
+
+fig1c = heat_data |&gt;
+  ggplot(aes(x = request_group, y = borough, fill = rate)) +
+  geom_tile(color = &quot;white&quot;) +
+  geom_text(aes(label = percent(rate, accuracy = 1)), size = 2.8) +
+  scale_fill_gradient(low = &quot;#F2E9DE&quot;, high = &quot;#205A70&quot;, limits = c(0, 1),
+                      labels = percent_format(accuracy = 1),
+                      name   = &quot;24h closure&quot;) +
+  labs(
+    x     = NULL,
+    y     = NULL,
+    title = &quot;24-hour closure rates by borough and request group&quot;
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(axis.text.x = element_text(angle = 35, hjust = 1))
+
+fig1c</code></pre>
+<p><img src="regression_analysis_files/figure-html/unnamed-chunk-5-1.png" alt="" width="672" /></p>
+</div>
+<div id="data-aggregation" class="section level1">
+<h1>6 Data Aggregation</h1>
+<pre class="r"><code>model_data = analysis_model_base |&gt;
+  group_by(borough, request_group, year, month, weekday) |&gt;
+  summarise(
+    success = sum(closed_within_24h == 1L),
+    failure = sum(closed_within_24h == 0L),
+    n       = n(),
+    .groups = &quot;drop&quot;
+  ) |&gt;
+  mutate(
+    borough       = factor(borough,       levels = borough_levels),
+    request_group = factor(request_group, levels = request_group_levels),
+    year          = factor(year,          levels = year_levels),
+    month         = factor(month,         levels = month_labels),
+    weekday       = factor(weekday,       levels = weekday_labels)
+  )
+
+model_data</code></pre>
+<pre><code>## # A tibble: 8,400 × 8
+##    borough request_group            year  month weekday success failure     n
+##    &lt;fct&gt;   &lt;fct&gt;                    &lt;fct&gt; &lt;fct&gt; &lt;fct&gt;     &lt;int&gt;   &lt;int&gt; &lt;int&gt;
+##  1 Queens  Parking &amp; Transportation 2024  Jan   Mon        3652     300  3952
+##  2 Queens  Parking &amp; Transportation 2024  Jan   Tue        3554     300  3854
+##  3 Queens  Parking &amp; Transportation 2024  Jan   Wed        3813     292  4105
+##  4 Queens  Parking &amp; Transportation 2024  Jan   Thu        3104     231  3335
+##  5 Queens  Parking &amp; Transportation 2024  Jan   Fri        3118     259  3377
+##  6 Queens  Parking &amp; Transportation 2024  Jan   Sat        2631     213  2844
+##  7 Queens  Parking &amp; Transportation 2024  Jan   Sun        2780     197  2977
+##  8 Queens  Parking &amp; Transportation 2024  Feb   Mon        2890     251  3141
+##  9 Queens  Parking &amp; Transportation 2024  Feb   Tue        2834     211  3045
+## 10 Queens  Parking &amp; Transportation 2024  Feb   Wed        2931     200  3131
+## # ℹ 8,390 more rows</code></pre>
+<pre class="r"><code># Sanity checks
+sum(model_data$n)</code></pre>
+<pre><code>## [1] 9140439</code></pre>
+<pre class="r"><code>sum(model_data$success)</code></pre>
+<pre><code>## [1] 5485238</code></pre>
+<pre class="r"><code>sum(model_data$failure)</code></pre>
+<pre><code>## [1] 3655201</code></pre>
+<pre class="r"><code>all(model_data$success + model_data$failure == model_data$n)</code></pre>
+<pre><code>## [1] TRUE</code></pre>
+<pre class="r"><code>identical(as.integer(sum(model_data$n)), nrow(analysis_model_base))</code></pre>
+<pre><code>## [1] TRUE</code></pre>
+<pre class="r"><code>stopifnot(
+  all(model_data$success + model_data$failure == model_data$n),
+  sum(model_data$n) == nrow(analysis_model_base)
+)</code></pre>
+<p>Maximum number of covariate combinations:</p>
+<p><span class="math display">\[
+5 \times 8 \times 3 \times 10 \times 7 = 8400
+\]</span></p>
+</div>
+<div id="logistic-regression" class="section level1">
+<h1>7 Logistic Regression</h1>
+<pre class="r"><code>model1 = glm(
+  cbind(success, failure) ~ borough,
+  family = binomial(),
+  data   = model_data
+)
+
+model2 = glm(
+  cbind(success, failure) ~ borough + request_group,
+  family = binomial(),
+  data   = model_data
+)
+
+model3 = glm(
+  cbind(success, failure) ~ borough + request_group + year + month + weekday,
+  family = binomial(),
+  data   = model_data
+)</code></pre>
+<p>Reference levels:</p>
+<ul>
+<li>Borough: Queens</li>
+<li>Request group: Parking &amp; Transportation</li>
+<li>Year: 2024</li>
+<li>Month: January</li>
+<li>Weekday: Monday</li>
+</ul>
+</div>
+<div id="model-results" class="section level1">
+<h1>8 Model Results</h1>
+<pre class="r"><code>model_labels = c(
+  &quot;Model 1: Crude&quot;,
+  &quot;Model 2: Complaint-adjusted&quot;,
+  &quot;Model 3: Fully adjusted&quot;
+)
+
+tidy_one = function(model, label) {
+  broom::tidy(model, exponentiate = TRUE, conf.int = TRUE) |&gt;
+    mutate(model = label)
+}
+
+results_all = bind_rows(
+  tidy_one(model1, model_labels[1]),
+  tidy_one(model2, model_labels[2]),
+  tidy_one(model3, model_labels[3])
+)
+
+ref_borough = &quot;Queens&quot;
+
+borough_results = results_all |&gt;
+  filter(str_starts(term, &quot;borough&quot;)) |&gt;
+  mutate(borough = str_remove(term, &quot;^borough&quot;)) |&gt;
+  select(model, borough, OR = estimate, conf.low, conf.high, p.value) |&gt;
+  bind_rows(
+    tibble(
+      model     = model_labels,
+      borough   = ref_borough,
+      OR        = 1,
+      conf.low  = NA_real_,
+      conf.high = NA_real_,
+      p.value   = NA_real_
+    )
+  ) |&gt;
+  mutate(
+    model        = factor(model, levels = model_labels),
+    borough      = factor(borough, levels = borough_levels),
+    is_reference = borough == ref_borough
+  )
+
+borough_results</code></pre>
+<pre><code>## # A tibble: 15 × 7
+##    model                       borough          OR conf.low conf.high    p.value is_reference
+##    &lt;fct&gt;                       &lt;fct&gt;         &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;      &lt;dbl&gt; &lt;lgl&gt;       
+##  1 Model 1: Crude              Brooklyn      0.770    0.767     0.773  0         FALSE       
+##  2 Model 1: Crude              Manhattan     0.690    0.687     0.693  0         FALSE       
+##  3 Model 1: Crude              Staten Island 0.671    0.666     0.675  0         FALSE       
+##  4 Model 1: Crude              Bronx         0.710    0.708     0.713  0         FALSE       
+##  5 Model 2: Complaint-adjusted Brooklyn      0.872    0.867     0.876  0         FALSE       
+##  6 Model 2: Complaint-adjusted Manhattan     0.766    0.762     0.771  0         FALSE       
+##  7 Model 2: Complaint-adjusted Staten Island 1.12     1.11      1.14   2.16e-129 FALSE       
+##  8 Model 2: Complaint-adjusted Bronx         1.13     1.12      1.13   0         FALSE       
+##  9 Model 3: Fully adjusted     Brooklyn      0.871    0.867     0.876  0         FALSE       
+## 10 Model 3: Fully adjusted     Manhattan     0.765    0.760     0.769  0         FALSE       
+## 11 Model 3: Fully adjusted     Staten Island 1.12     1.11      1.13   2.42e-123 FALSE       
+## 12 Model 3: Fully adjusted     Bronx         1.12     1.12      1.13   0         FALSE       
+## 13 Model 1: Crude              Queens        1       NA        NA     NA         TRUE        
+## 14 Model 2: Complaint-adjusted Queens        1       NA        NA     NA         TRUE        
+## 15 Model 3: Fully adjusted     Queens        1       NA        NA     NA         TRUE</code></pre>
+<pre class="r"><code>fmt = function(or, lo, hi, is_ref) {
+  ifelse(is_ref, &quot;Reference&quot;,
+         ifelse(is.na(or) | is.na(lo) | is.na(hi), &quot;NA&quot;,
+                sprintf(&quot;%.3f (%.3f–%.3f)&quot;, or, lo, hi)))
+}
+
+table1 = borough_results |&gt;
+  mutate(
+    model_short = recode(
+      model,
+      &quot;Model 1: Crude&quot;          = &quot;Crude&quot;,
+      &quot;Model 2: Complaint-adjusted&quot; = &quot;ComplaintAdj&quot;,
+      &quot;Model 3: Fully adjusted&quot; = &quot;FullyAdj&quot;
+    )
+  ) |&gt;
+  select(borough, model_short, OR, conf.low, conf.high, is_reference) |&gt;
+  pivot_wider(
+    names_from  = model_short,
+    values_from = c(OR, conf.low, conf.high)
+  ) |&gt;
+  mutate(
+    `Crude`           = fmt(OR_Crude,           conf.low_Crude,           conf.high_Crude,           is_reference),
+    `Complaint-adj.`  = fmt(OR_ComplaintAdj,    conf.low_ComplaintAdj,    conf.high_ComplaintAdj,    is_reference),
+    `Fully adj.`      = fmt(OR_FullyAdj,        conf.low_FullyAdj,        conf.high_FullyAdj,        is_reference)
+  ) |&gt;
+  transmute(
+    Borough          = borough,
+    `Crude OR`       = `Crude`,
+    `Complaint-adj.` = `Complaint-adj.`,
+    `Fully adj.`     = `Fully adj.`
+  )
+
+table1 |&gt; knitr::kable(caption = &quot;Borough odds ratios (95% confidence intervals)&quot;)</code></pre>
+<table>
+<caption>Borough odds ratios (95% confidence intervals)</caption>
+<colgroup>
+<col width="18%" />
+<col width="27%" />
+<col width="27%" />
+<col width="27%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Borough</th>
+<th align="left">Crude OR</th>
+<th align="left">Complaint-adj.</th>
+<th align="left">Fully adj.</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Brooklyn</td>
+<td align="left">0.770 (0.767–0.773)</td>
+<td align="left">0.872 (0.867–0.876)</td>
+<td align="left">0.871 (0.867–0.876)</td>
+</tr>
+<tr class="even">
+<td align="left">Manhattan</td>
+<td align="left">0.690 (0.687–0.693)</td>
+<td align="left">0.766 (0.762–0.771)</td>
+<td align="left">0.765 (0.760–0.769)</td>
+</tr>
+<tr class="odd">
+<td align="left">Staten Island</td>
+<td align="left">0.671 (0.666–0.675)</td>
+<td align="left">1.125 (1.114–1.136)</td>
+<td align="left">1.122 (1.111–1.133)</td>
+</tr>
+<tr class="even">
+<td align="left">Bronx</td>
+<td align="left">0.710 (0.708–0.713)</td>
+<td align="left">1.127 (1.120–1.133)</td>
+<td align="left">1.123 (1.117–1.130)</td>
+</tr>
+<tr class="odd">
+<td align="left">Queens</td>
+<td align="left">Reference</td>
+<td align="left">Reference</td>
+<td align="left">Reference</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="visualization" class="section level1">
+<h1>9 Visualization</h1>
+<pre class="r"><code>ui_colors = c(
+  &quot;Model 1: Crude&quot;              = &quot;#A3ADAD&quot;,
+  &quot;Model 2: Complaint-adjusted&quot; = &quot;#C29A63&quot;,
+  &quot;Model 3: Fully adjusted&quot;     = &quot;#205A70&quot;
+)
+
+fig2 = borough_results |&gt;
+  filter(!is.na(conf.low)) |&gt;
+  ggplot(aes(x = OR, y = fct_rev(borough), color = model)) +
+  geom_vline(xintercept = 1, linetype = &quot;dashed&quot;, color = &quot;grey50&quot;) +
+  geom_pointrange(
+    aes(xmin = conf.low, xmax = conf.high),
+    position = position_dodge(width = 0.55)
+  ) +
+  scale_color_manual(values = ui_colors, name = NULL) +
+  scale_x_log10(labels = label_number(accuracy = 0.1)) +
+  labs(
+    x     = &quot;Odds ratio for closure within 24 hours (log scale)&quot;,
+    y     = NULL,
+    title = &quot;Crude vs adjusted odds ratios&quot;
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = &quot;bottom&quot;)
+
+fig2</code></pre>
+<div class="figure">
+<img src="regression_analysis_files/figure-html/fig2-1.png" alt="Crude vs adjusted odds ratios for closure within 24 hours" width="864" />
+<p class="caption">
+Crude vs adjusted odds ratios for closure within 24 hours
+</p>
+</div>
+<pre class="r"><code>obs_prob = analysis_model_base |&gt;
+  group_by(borough) |&gt;
+  summarise(
+    observed = mean(closed_within_24h == 1L),
+    n        = n(),
+    .groups  = &quot;drop&quot;
+  )
+
+covariate_data = model_data |&gt;
+  select(request_group, year, month, weekday, n)
+
+adj_list = map_dfr(borough_levels, function(b) {
+  nd = covariate_data |&gt;
+    mutate(borough = factor(b, levels = borough_levels))
+  nd$pred = predict(model3, newdata = nd, type = &quot;response&quot;)
+  tibble(
+    borough  = b,
+    adjusted = weighted.mean(nd$pred, w = nd$n)
+  )
+})
+
+adj_list = adj_list |&gt;
+  mutate(adj_diff_vs_queens = adjusted - adjusted[borough == &quot;Queens&quot;])
+
+prob_plot_data = obs_prob |&gt;
+  left_join(adj_list, by = &quot;borough&quot;) |&gt;
+  pivot_longer(
+    cols      = c(observed, adjusted),
+    names_to  = &quot;type&quot;,
+    values_to = &quot;prob&quot;
+  ) |&gt;
+  mutate(
+    type = recode(
+      type,
+      &quot;observed&quot; = &quot;Observed&quot;,
+      &quot;adjusted&quot; = &quot;Adjusted (Model 3)&quot;
+    )
+  )
+
+fig3 = prob_plot_data |&gt;
+  ggplot(aes(x = borough, y = prob, fill = type)) +
+  geom_col(position = position_dodge(width = 0.7), width = 0.65) +
+  geom_text(
+    aes(label = percent(prob, accuracy = 1)),
+    position = position_dodge(width = 0.7),
+    vjust    = -0.3,
+    size     = 3
+  ) +
+  scale_y_continuous(labels = percent_format(accuracy = 1), limits = c(0, 1)) +
+  labs(
+    x     = NULL,
+    y     = &quot;Probability of closure within 24 hours&quot;,
+    fill  = NULL,
+    title = &quot;Observed and adjusted closure probabilities&quot;
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = &quot;bottom&quot;)
+
+fig3</code></pre>
+<div class="figure">
+<img src="regression_analysis_files/figure-html/fig3-1.png" alt="Observed and adjusted closure probabilities" width="672" />
+<p class="caption">
+Observed and adjusted closure probabilities
+</p>
+</div>
+<pre class="r"><code>table2 = obs_prob |&gt;
+  left_join(adj_list, by = &quot;borough&quot;) |&gt;
+  mutate(
+    observed           = percent(observed, accuracy = 1),
+    adjusted           = percent(adjusted, accuracy = 1),
+    adj_diff_vs_queens = paste0(
+      ifelse(adj_diff_vs_queens &gt;= 0, &quot;+&quot;, &quot;&quot;),
+      round(adj_diff_vs_queens * 100, 1), &quot; pp&quot;
+    )
+  ) |&gt;
+  transmute(
+    Borough        = borough,
+    Observed       = observed,
+    Adjusted       = adjusted,
+    `Adj. diff. vs Queens` = adj_diff_vs_queens
+  )
+
+table2 |&gt; knitr::kable(caption = &quot;Observed and standardized closure probabilities&quot;)</code></pre>
+<table>
+<caption>Observed and standardized closure probabilities</caption>
+<thead>
+<tr class="header">
+<th align="left">Borough</th>
+<th align="left">Observed</th>
+<th align="left">Adjusted</th>
+<th align="left">Adj. diff. vs Queens</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Queens</td>
+<td align="left">66%</td>
+<td align="left">61%</td>
+<td align="left">+0 pp</td>
+</tr>
+<tr class="even">
+<td align="left">Brooklyn</td>
+<td align="left">60%</td>
+<td align="left">59%</td>
+<td align="left">-1.6 pp</td>
+</tr>
+<tr class="odd">
+<td align="left">Manhattan</td>
+<td align="left">57%</td>
+<td align="left">58%</td>
+<td align="left">-3.2 pp</td>
+</tr>
+<tr class="even">
+<td align="left">Staten Island</td>
+<td align="left">56%</td>
+<td align="left">62%</td>
+<td align="left">+1.4 pp</td>
+</tr>
+<tr class="odd">
+<td align="left">Bronx</td>
+<td align="left">58%</td>
+<td align="left">62%</td>
+<td align="left">+1.4 pp</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="model-assessment" class="section level1">
+<h1>10 Model Assessment</h1>
+<pre class="r"><code>assessment = tibble(
+  model      = c(&quot;Model 1&quot;, &quot;Model 2&quot;, &quot;Model 3&quot;),
+  converged  = c(model1$converged, model2$converged, model3$converged),
+  df_residual = c(
+    df.residual(model1),
+    df.residual(model2),
+    df.residual(model3)
+  ),
+  dispersion = c(
+    sum(residuals(model1, type = &quot;pearson&quot;)^2) / df.residual(model1),
+    sum(residuals(model2, type = &quot;pearson&quot;)^2) / df.residual(model2),
+    sum(residuals(model3, type = &quot;pearson&quot;)^2) / df.residual(model3)
+  ),
+  aliased_coefficients = c(
+    sum(is.na(coef(model1))),
+    sum(is.na(coef(model2))),
+    sum(is.na(coef(model3)))
+  )
+)
+
+assessment</code></pre>
+<pre><code>## # A tibble: 3 × 5
+##   model   converged df_residual dispersion aliased_coefficients
+##   &lt;chr&gt;   &lt;lgl&gt;           &lt;int&gt;      &lt;dbl&gt;                &lt;int&gt;
+## 1 Model 1 TRUE             8395      563.                     0
+## 2 Model 2 TRUE             8388       42.2                    0
+## 3 Model 3 TRUE             8371       40.5                    0</code></pre>
+<pre class="r"><code>sparse_check = model_data |&gt;
+  summarise(
+    n_groups            = n(),
+    min_group_n         = min(n),
+    groups_n_lt_5       = sum(n &lt; 5),
+    zero_success_groups = sum(success == 0),
+    zero_failure_groups = sum(failure == 0)
+  )
+
+sparse_check</code></pre>
+<pre><code>## # A tibble: 1 × 5
+##   n_groups min_group_n groups_n_lt_5 zero_success_groups zero_failure_groups
+##      &lt;int&gt;       &lt;int&gt;         &lt;int&gt;               &lt;int&gt;               &lt;int&gt;
+## 1     8400          13             0                   2                   0</code></pre>
+<pre class="r"><code># Sensitivity check: quasibinomial keeps the same point estimates but
+# inflates the standard errors if overdispersion is present.
+
+model3_qb = glm(
+  cbind(success, failure) ~ borough + request_group + year + month + weekday,
+  family = quasibinomial(),
+  data   = model_data
+)
+
+comparison_qb = bind_rows(
+  broom::tidy(model3,    exponentiate = TRUE, conf.int = TRUE) |&gt;
+    mutate(family = &quot;binomial&quot;),
+  broom::tidy(model3_qb, exponentiate = TRUE, conf.int = TRUE) |&gt;
+    mutate(family = &quot;quasibinomial&quot;)
+) |&gt;
+  filter(str_starts(term, &quot;borough&quot;)) |&gt;
+  select(family, term, OR = estimate, conf.low, conf.high)
+
+comparison_qb</code></pre>
+<pre><code>## # A tibble: 8 × 5
+##   family        term                    OR conf.low conf.high
+##   &lt;chr&gt;         &lt;chr&gt;                &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;
+## 1 binomial      boroughBrooklyn      0.871    0.867     0.876
+## 2 binomial      boroughManhattan     0.765    0.760     0.769
+## 3 binomial      boroughStaten Island 1.12     1.11      1.13 
+## 4 binomial      boroughBronx         1.12     1.12      1.13 
+## 5 quasibinomial boroughBrooklyn      0.871    0.843     0.900
+## 6 quasibinomial boroughManhattan     0.765    0.737     0.793
+## 7 quasibinomial boroughStaten Island 1.12     1.06      1.19 
+## 8 quasibinomial boroughBronx         1.12     1.08      1.17</code></pre>
+</div>
+
+<footer class="editorial-footer"><div class="footer-inner"><div><a class="footer-brand" href="index.html">NYC / 311</a><p>Columbia University · P8105 Data Science I<br>Fall 2026 · Student research project</p></div><div class="footer-links"><a href="data_sources.html">Data &amp; methods</a><a href="proposal.html">Research proposal</a><a href="https://github.com/YijiaWang-1/final_project">GitHub repository</a><a href="index.html#team">Research team</a></div></div><div class="footer-bottom">Not an official NYC government website. &nbsp; · &nbsp; Study snapshot: Jan 2024–Nov 9, 2026.</div></footer>
+<script src="site-ui.js"></script>
+
+
+</div>
+</div>
+
+</div>
+
+<script>
+
+// add bootstrap table styles to pandoc tables
+function bootstrapStylePandocTables() {
+  $('tr.odd').parent('tbody').parent('table').addClass('table table-condensed');
+}
+$(document).ready(function () {
+  bootstrapStylePandocTables();
+});
+
+
+</script>
+
+<!-- tabsets -->
+
+<script>
+$(document).ready(function () {
+  window.buildTabsets("TOC");
+});
+
+$(document).ready(function () {
+  $('.tabset-dropdown > .nav-tabs > li').click(function () {
+    $(this).parent().toggleClass('nav-tabs-open');
+  });
+});
+</script>
+
+<!-- code folding -->
+
+<script>
+$(document).ready(function ()  {
+
+    // temporarily add toc-ignore selector to headers for the consistency with Pandoc
+    $('.unlisted.unnumbered').addClass('toc-ignore')
+
+    // move toc-ignore selectors from section div to header
+    $('div.section.toc-ignore')
+        .removeClass('toc-ignore')
+        .children('h1,h2,h3,h4,h5').addClass('toc-ignore');
+
+    // establish options
+    var options = {
+      selectors: "h1,h2",
+      theme: "bootstrap3",
+      context: '.toc-content',
+      hashGenerator: function (text) {
+        return text.replace(/[.\\/?&!#<>]/g, '').replace(/\s/g, '_');
+      },
+      ignoreSelector: ".toc-ignore",
+      scrollTo: 0
+    };
+    options.showAndHide = false;
+    options.smoothScroll = true;
+
+    // tocify
+    var toc = $("#TOC").tocify(options).data("toc-tocify");
+});
+</script>
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

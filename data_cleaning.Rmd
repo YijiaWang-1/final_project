@@ -1,0 +1,326 @@
+---
+title: "data_cleaning"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+library(tidyverse)
+```
+
+## Import and combine data
+```{r import_data}
+data_files = list.files(
+  path = "../P8105_fianl_data",
+  pattern = "\\.csv$",
+  full.names = TRUE)
+
+stopifnot(length(data_files) == 13)
+
+requests_raw = data_files |>
+  map(\(file_path) {
+    read_csv(file_path,
+             col_types = cols(.default = col_character()),
+             col_select = -`Resolution Description`,
+             show_col_types = FALSE,
+             progress = FALSE) |>
+      mutate(source_file = basename(file_path))}) |>
+  list_rbind() |>
+  rename(unique_key = `Unique Key`,
+         created_date = `Created Date`,
+         closed_date = `Closed Date`,
+         agency_name = `Agency Name`,
+         complaint_type = `Problem (formerly Complaint Type)`,
+         incident_zip = `Incident Zip`,
+         status = Status,
+         resolution_updated_date = `Resolution Action Updated Date`,
+         police_precinct = `Police Precinct`,
+         borough = Borough,
+         location = Location)
+
+requests_raw |>
+  summarize(n_requests = n(),
+            n_missing_ids = sum(is.na(unique_key) | str_trim(unique_key) == ""),
+            n_duplicate_ids = sum(duplicated(unique_key)))
+```
+
+## Claean dates
+```{r clean_dates}
+is_fall_repeated_hour = function(x) {
+  coalesce(lubridate::month(x) == 11 &
+             lubridate::mday(x) <= 7 &
+             lubridate::wday(x, week_start = 7) == 1 &
+             lubridate::hour(x) == 1,
+           FALSE)}
+
+
+requests_clean = requests_raw |>
+  mutate(across(c(created_date, closed_date, resolution_updated_date),
+                ~ lubridate::mdy_hms(
+                  .x,
+                  tz = "America/New_York",
+                  quiet = TRUE)),
+         created_date_parse_failed = !is.na(requests_raw$created_date) &
+           str_trim(requests_raw$created_date) != "" &
+           is.na(created_date),
+         
+         closed_date_parse_failed = !is.na(requests_raw$closed_date) &
+           str_trim(requests_raw$closed_date) != "" &
+           is.na(closed_date),
+         
+         resolution_date_parse_failed = !is.na(requests_raw$resolution_updated_date) &
+           str_trim(requests_raw$resolution_updated_date) != "" &
+           is.na(resolution_updated_date))
+
+
+requests_clean = requests_clean |>
+  mutate(created_day = lubridate::mdy(str_sub(requests_raw$created_date, 1, 10),
+                                      quiet = TRUE),
+         year = lubridate::year(created_day),
+         month = lubridate::month(created_day),
+         weekday = lubridate::wday(created_day, week_start = 1),
+         across(c(created_date, closed_date, resolution_updated_date),
+                is_fall_repeated_hour,
+                .names = "{.col}_ambiguous"),
+         across(c(created_date, closed_date, resolution_updated_date),
+                ~ if_else(is_fall_repeated_hour(.x),
+                          as.POSIXct(NA_character_, tz = "America/New_York"),
+                          .x)),
+         closure_hours = as.numeric(
+           difftime(closed_date, created_date, units = "hours")))
+
+
+requests_clean = requests_clean |>
+  mutate(negative_closure = !is.na(closure_hours) & closure_hours < 0,
+         closure_hours_valid = if_else(negative_closure,
+                                       NA_real_,
+                                       closure_hours))
+
+requests_clean |>
+  summarize(n_negative = sum(negative_closure),
+            n_zero = sum(closure_hours == 0, na.rm = TRUE),
+            most_negative_hours = min(closure_hours, na.rm = TRUE)) |>
+  print(width = Inf)
+
+requests_clean |>
+  filter(negative_closure) |>
+  count(agency_name, sort = TRUE)
+
+requests_clean |>
+  summarize(n_created_parse_failed = sum(created_date_parse_failed),
+            n_closed_parse_failed = sum(closed_date_parse_failed),
+            n_updated_parse_failed = sum(resolution_date_parse_failed),
+            n_created_ambiguous = sum(created_date_ambiguous),
+            n_closed_ambiguous = sum(closed_date_ambiguous),
+            n_updated_ambiguous = sum(resolution_updated_date_ambiguous),
+            n_missing_created_day = sum(is.na(created_day))) |>
+  print(width = Inf)
+```
+
+## Clean zip code
+```{r clean_zip_borough}
+requests_clean = requests_clean |>
+  mutate(incident_zip_raw = requests_raw$incident_zip,
+         incident_zip = na_if(str_trim(incident_zip_raw), ""),
+         
+         zip_invalid_format = !is.na(incident_zip) &
+           !str_detect(incident_zip, "^[0-9]{5}$"),
+         
+         zip_placeholder = !is.na(incident_zip) &
+           incident_zip == "00000",
+
+         incident_zip = if_else(zip_invalid_format | zip_placeholder,
+                                NA_character_, incident_zip),
+         
+         borough = na_if(str_to_upper(str_trim(borough)), ""),
+         borough = na_if(borough, "UNSPECIFIED"))
+
+requests_clean |>
+  count(borough, sort = TRUE)
+
+requests_clean |>
+  summarize(n_invalid_format = sum(zip_invalid_format),
+            n_placeholder = sum(zip_placeholder),
+            n_missing_zip = sum(is.na(incident_zip)),
+            n_missing_borough = sum(is.na(borough)),
+            n_missing_location = sum(is.na(location) | str_trim(location) == "")) |>
+  print(width = Inf)
+```
+
+## Extract coordinates
+```{r clean_coordinates}
+requests_clean = requests_clean |>
+  extract(location,
+          into = c("longitude", "latitude"),
+          regex = "^\\s*POINT\\s*\\(\\s*([-+0-9.eE]+)\\s+([-+0-9.eE]+)\\s*\\)\\s*$",
+          remove = FALSE,
+          convert = TRUE)
+
+requests_clean |>
+  summarize(n_missing_location = sum(is.na(location) | str_trim(location) == ""),
+            n_location_parse_failed = sum(!is.na(location) &
+                                            str_trim(location) != "" &
+                                            (is.na(longitude) | is.na(latitude))),
+            n_missing_coordinates = sum(is.na(longitude) | is.na(latitude)),
+            min_longitude = min(longitude, na.rm = TRUE),
+            max_longitude = max(longitude, na.rm = TRUE),
+            min_latitude = min(latitude, na.rm = TRUE),
+            max_latitude = max(latitude, na.rm = TRUE)) |>
+  print(width = Inf)
+```
+
+```{r}
+# Confirm the study period
+requests_clean |>
+  summarize(earliest_date = min(created_day, na.rm = TRUE),
+            latest_date = max(created_day, na.rm = TRUE),
+            n_missing_date = sum(is.na(created_day)))
+
+# Inspect request counts by year
+requests_clean |>
+  count(year, sort = TRUE)
+
+# Inspect status and availability of closure times
+requests_clean |>
+  group_by(status) |>
+  summarize(n_requests = n(),
+            n_with_closed_date = sum(!is.na(closed_date)),
+            n_with_valid_closure = sum(!is.na(closure_hours_valid)),
+            .groups = "drop")
+
+# Inspect the most common problem types
+requests_clean |>
+  count(complaint_type, sort = TRUE) |>
+  slice_head(n = 20)
+```
+
+```{r}
+requests_clean = requests_clean |>
+  mutate(is_closed = status == "Closed",
+         
+         closure_analysis_eligible = coalesce(is_closed, FALSE) &
+           !is.na(closure_hours_valid),
+         
+         complete_month = !is.na(created_day) & 
+           created_day < as.Date("2026-11-01"))
+
+requests_clean |>
+  summarize(n_requests = n(),
+            n_closed = sum(is_closed, na.rm = TRUE),
+            n_for_closure_analysis = sum(closure_analysis_eligible),
+            n_in_complete_months = sum(complete_month))
+```
+## Group request types
+## Group request types
+
+```{r group_request_types}
+requests_clean = requests_clean |>
+  mutate(request_group = case_when(
+    str_starts(complaint_type, "Noise") ~ "Noise",
+    
+    complaint_type %in% c(
+        "Illegal Parking", "Blocked Driveway",
+        "Abandoned Vehicle", "Derelict Vehicles",
+        "Traffic Signal Condition", "Traffic",
+        "For Hire Vehicle Complaint", "For Hire Vehicle Report",
+        "Taxi Complaint", "Taxi Report", "Taxi Compliment",
+        "Green Taxi Complaint", "Green Taxi Report",
+        "Taxi Licensee Complaint", "Dispatched Taxi Complaint",
+        "FHV Licensee Complaint", "Broken Parking Meter",
+        "Municipal Parking Facility", "Abandoned Bike",
+        "Bike/Roller/Skate Chronic", "Bike/Roller/Skate",
+        "E-Scooter", "Bike Rack", "Bike Rack Condition",
+        "Bus Stop Shelter Complaint", "Bus Stop Shelter Placement",
+        "Ferry Inquiry", "Ferry Complaint", "Wayfinding",
+        "Street Sign - Damaged", "Street Sign - Dangling",
+        "Street Sign - Missing", "Highway Sign - Damaged",
+        "Highway Sign - Missing", "Highway Sign - Dangling"
+      ) ~ "Parking & Transportation",
+
+      complaint_type %in% c(
+        "HEAT/HOT WATER", "UNSANITARY CONDITION",
+        "PLUMBING", "PAINT/PLASTER", "DOOR/WINDOW",
+        "WATER LEAK", "General Construction/Plumbing",
+        "GENERAL", "ELECTRIC", "FLOORING/STAIRS",
+        "APPLIANCE", "Elevator", "ELEVATOR", "Building/Use",
+        "Lead", "SAFETY", "Safety", "Indoor Air Quality",
+        "Special Projects Inspection Team (SPIT)",
+        "Emergency Response Team (ERT)",
+        "Boilers", "Plumbing", "Electrical",
+        "Asbestos", "ASBESTOS", "School Maintenance",
+        "Construction Lead Dust", "OUTSIDE BUILDING",
+        "Non-Residential Heat", "Construction Safety Enforcement",
+        "Indoor Sewage", "BEST/Site Safety", "Mold",
+        "Scaffold Safety", "AHV Inspection Unit",
+        "Cranes and Derricks", "Building Drinking Water Tank",
+        "Cooling Tower", "Window Guard",
+        "Building Marshal's Office", "Building Marshals office",
+        "Building Condition", "Peeling Paint",
+        "Executive Inspections", "Facade Insp Safety Pgm",
+        "Sustainability Enforcement", "Stalled Sites"
+      ) ~ "Housing & Buildings",
+
+      complaint_type %in% c(
+        "Dirty Condition", "Illegal Dumping", "Missed Collection",
+        "Residential Disposal Complaint", "Dead Animal",
+        "Street Sweeping Complaint", "Litter Basket Request",
+        "Sanitation Worker or Vehicle Complaint",
+        "Commercial Disposal Complaint", "Dumpster Complaint",
+        "Lot Condition", "Litter Basket Complaint",
+        "Industrial Waste", "Recycling Basket Complaint",
+        "Seasonal Collection", "Institution Disposal Complaint",
+        "Transfer Station Complaint", "Adopt-A-Basket",
+        "DSNY Internal"
+      ) ~ "Sanitation & Waste",
+
+      complaint_type %in% c(
+        "Water System", "Sewer", "Water Maintenance",
+        "Water Conservation", "Sewer Maintenance",
+        "Standing Water", "Water Quality", "Drinking Water",
+        "Green Infrastructure", "Waste Water Treatment Plant",
+        "Dry Weather Discharge"
+      ) ~ "Water & Sewer",
+
+      complaint_type %in% c(
+        "Street Condition", "Damaged Tree",
+        "Maintenance or Facility", "Snow or Ice",
+        "Sidewalk Condition", "Overgrown Tree/Branches",
+        "Obstruction", "Graffiti", "Dead/Dying Tree",
+        "Root/Sewer/Sidewalk Condition", "New Tree Request",
+        "Illegal Tree Damage", "Illegal Posting",
+        "Highway Condition", "Violation of Park Rules",
+        "Curb Condition", "Wood Pile Remaining",
+        "Bridge Condition", "Uprooted Stump", "LinkNYC",
+        "Plant", "Poison Ivy", "Posting Advertisement",
+        "Bench", "DEP Street Condition", "Public Toilet",
+        "Special Natural Area District (SNAD)", "Lifeguard",
+        "SNW", "Public Payphone Complaint",
+        "DEP Highway Condition", "Tunnel Condition",
+        "Leaning Bar", "DEP Sidewalk Condition",
+        "Street Light Condition"
+      ) ~ "Streets, Parks & Trees",
+
+      complaint_type %in% c(
+        "Rodent", "Animal-Abuse", "Air Quality",
+        "Smoking or Vaping", "Smoking", "Animal in a Park",
+        "Unsanitary Animal Pvt Property",
+        "Hazardous Materials", "Hazardous Material",
+        "Unleashed Dog", "Unsanitary Pigeon Condition",
+        "Illegal Animal Kept as Pet", "Harboring Bees/Wasps",
+        "Mosquitoes", "Beach/Pool/Sauna Complaint",
+        "Pet Sale", "Illegal Animal Sold",
+        "Animal Facility - No Permit", "Pet Shop",
+        "Unsanitary Animal Facility", "Radioactive Material",
+        "Oil or Gas Spill", "Trapping Pigeon"
+      ) ~ "Animals & Environmental Health",
+
+      TRUE ~ "Other Services & Unspecified"))
+```
+
+
+```{r}
+dir.create("data", showWarnings = FALSE)
+
+saveRDS(requests_clean,
+        file = "data/requests_clean.rds")
+```
+

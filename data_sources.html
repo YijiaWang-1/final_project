@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+
+
+
+<title>Data &amp; Methodology</title>
+
+<script src="site_libs/header-attrs-2.32/header-attrs.js"></script>
+<script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="site_libs/bootstrap-3.3.5/css/bootstrap.min.css" rel="stylesheet" />
+<script src="site_libs/bootstrap-3.3.5/js/bootstrap.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/html5shiv.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/respond.min.js"></script>
+<style>h1 {font-size: 34px;}
+       h1.title {font-size: 38px;}
+       h2 {font-size: 30px;}
+       h3 {font-size: 24px;}
+       h4 {font-size: 18px;}
+       h5 {font-size: 16px;}
+       h6 {font-size: 12px;}
+       code {color: inherit; background-color: rgba(0, 0, 0, 0.04);}
+       pre:not([class]) { background-color: white }</style>
+<script src="site_libs/jqueryui-1.13.2/jquery-ui.min.js"></script>
+<link href="site_libs/tocify-1.9.1/jquery.tocify.css" rel="stylesheet" />
+<script src="site_libs/tocify-1.9.1/jquery.tocify.js"></script>
+<script src="site_libs/navigation-1.1/tabsets.js"></script>
+<link href="site_libs/highlightjs-9.12.0/default.css" rel="stylesheet" />
+<script src="site_libs/highlightjs-9.12.0/highlight.js"></script>
+
+<style type="text/css">
+  code{white-space: pre-wrap;}
+  span.smallcaps{font-variant: small-caps;}
+  span.underline{text-decoration: underline;}
+  div.column{display: inline-block; vertical-align: top; width: 50%;}
+  div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+  ul.task-list{list-style: none;}
+    </style>
+
+<style type="text/css">code{white-space: pre;}</style>
+<script type="text/javascript">
+if (window.hljs) {
+  hljs.configure({languages: []});
+  hljs.initHighlightingOnLoad();
+  if (document.readyState && document.readyState === "complete") {
+    window.setTimeout(function() { hljs.initHighlighting(); }, 0);
+  }
+}
+</script>
+
+
+
+
+
+
+<link rel="stylesheet" href="styles.css" type="text/css" />
+
+
+
+<style type = "text/css">
+.main-container {
+  max-width: 940px;
+  margin-left: auto;
+  margin-right: auto;
+}
+img {
+  max-width:100%;
+}
+.tabbed-pane {
+  padding-top: 12px;
+}
+.html-widget {
+  margin-bottom: 20px;
+}
+button.code-folding-btn:focus {
+  outline: none;
+}
+summary {
+  display: list-item;
+}
+details > summary > p:only-child {
+  display: inline;
+}
+pre code {
+  padding: 0;
+}
+</style>
+
+
+<style type="text/css">
+.dropdown-submenu {
+  position: relative;
+}
+.dropdown-submenu>.dropdown-menu {
+  top: 0;
+  left: 100%;
+  margin-top: -6px;
+  margin-left: -1px;
+  border-radius: 0 6px 6px 6px;
+}
+.dropdown-submenu:hover>.dropdown-menu {
+  display: block;
+}
+.dropdown-submenu>a:after {
+  display: block;
+  content: " ";
+  float: right;
+  width: 0;
+  height: 0;
+  border-color: transparent;
+  border-style: solid;
+  border-width: 5px 0 5px 5px;
+  border-left-color: #cccccc;
+  margin-top: 5px;
+  margin-right: -10px;
+}
+.dropdown-submenu:hover>a:after {
+  border-left-color: #adb5bd;
+}
+.dropdown-submenu.pull-left {
+  float: none;
+}
+.dropdown-submenu.pull-left>.dropdown-menu {
+  left: -100%;
+  margin-left: 10px;
+  border-radius: 6px 0 6px 6px;
+}
+</style>
+
+<script type="text/javascript">
+// manage active state of menu based on current page
+$(document).ready(function () {
+  // active menu anchor
+  href = window.location.pathname
+  href = href.substr(href.lastIndexOf('/') + 1)
+  if (href === "")
+    href = "index.html";
+  var menuAnchor = $('a[href="' + href + '"]');
+
+  // mark the anchor link active (and if it's in a dropdown, also mark that active)
+  var dropdown = menuAnchor.closest('li.dropdown');
+  if (window.bootstrap) { // Bootstrap 4+
+    menuAnchor.addClass('active');
+    dropdown.find('> .dropdown-toggle').addClass('active');
+  } else { // Bootstrap 3
+    menuAnchor.parent().addClass('active');
+    dropdown.addClass('active');
+  }
+
+  // Navbar adjustments
+  var navHeight = $(".navbar").first().height() + 15;
+  var style = document.createElement('style');
+  var pt = "padding-top: " + navHeight + "px; ";
+  var mt = "margin-top: -" + navHeight + "px; ";
+  var css = "";
+  // offset scroll position for anchor links (for fixed navbar)
+  for (var i = 1; i <= 6; i++) {
+    css += ".section h" + i + "{ " + pt + mt + "}\n";
+  }
+  style.innerHTML = "body {" + pt + "padding-bottom: 40px; }\n" + css;
+  document.head.appendChild(style);
+});
+</script>
+
+<!-- tabsets -->
+
+<style type="text/css">
+.tabset-dropdown > .nav-tabs {
+  display: inline-table;
+  max-height: 500px;
+  min-height: 44px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.tabset-dropdown > .nav-tabs > li.active:before, .tabset-dropdown > .nav-tabs.nav-tabs-open:before {
+  content: "\e259";
+  font-family: 'Glyphicons Halflings';
+  display: inline-block;
+  padding: 10px;
+  border-right: 1px solid #ddd;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li.active:before {
+  content: "\e258";
+  font-family: 'Glyphicons Halflings';
+  border: none;
+}
+
+.tabset-dropdown > .nav-tabs > li.active {
+  display: block;
+}
+
+.tabset-dropdown > .nav-tabs > li > a,
+.tabset-dropdown > .nav-tabs > li > a:focus,
+.tabset-dropdown > .nav-tabs > li > a:hover {
+  border: none;
+  display: inline-block;
+  border-radius: 4px;
+  background-color: transparent;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li {
+  display: block;
+  float: none;
+}
+
+.tabset-dropdown > .nav-tabs > li {
+  display: none;
+}
+</style>
+
+<!-- code folding -->
+
+
+
+<style type="text/css">
+
+#TOC {
+  margin: 25px 0px 20px 0px;
+}
+@media (max-width: 768px) {
+#TOC {
+  position: relative;
+  width: 100%;
+}
+}
+
+@media print {
+.toc-content {
+  /* see https://github.com/w3c/csswg-drafts/issues/4434 */
+  float: right;
+}
+}
+
+.toc-content {
+  padding-left: 30px;
+  padding-right: 40px;
+}
+
+div.main-container {
+  max-width: 1200px;
+}
+
+div.tocify {
+  width: 20%;
+  max-width: 260px;
+  max-height: 85%;
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+  div.tocify {
+    width: 25%;
+  }
+}
+
+@media (max-width: 767px) {
+  div.tocify {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+.tocify ul, .tocify li {
+  line-height: 20px;
+}
+
+.tocify-subheader .tocify-item {
+  font-size: 0.90em;
+}
+
+.tocify .list-group-item {
+  border-radius: 0px;
+}
+
+
+</style>
+
+
+
+</head>
+
+<body>
+
+
+<div class="container-fluid main-container">
+
+
+<!-- setup 3col/9col grid for toc_float and main content  -->
+<div class="row">
+<div class="col-xs-12 col-sm-4 col-md-3">
+<div id="TOC" class="tocify">
+</div>
+</div>
+
+<div class="toc-content col-xs-12 col-sm-8 col-md-9">
+
+
+
+
+<div class="navbar navbar-default  navbar-fixed-top" role="navigation">
+  <div class="container">
+    <div class="navbar-header">
+      <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-bs-toggle="collapse" data-target="#navbar" data-bs-target="#navbar">
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+      </button>
+      <a class="navbar-brand" href="index.html">NYC / 311</a>
+    </div>
+    <div id="navbar" class="navbar-collapse collapse">
+      <ul class="nav navbar-nav">
+        <li>
+  <a href="index.html">Home</a>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Explore
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="spatial_analysis.html">Spatial Patterns</a>
+    </li>
+    <li>
+      <a href="temporal_analysis.html">Temporal Patterns</a>
+    </li>
+    <li>
+      <a href="spatial_analysis.html#complaint-type-analysis">Complaint Profiles</a>
+    </li>
+    <li>
+      <a href="spatial_analysis.html#service-request-closure-analysis">Closure Time</a>
+    </li>
+    <li>
+      <a href="regression_analysis.html">Service Responsiveness</a>
+    </li>
+  </ul>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Data
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="data_sources.html">Data &amp; Methods</a>
+    </li>
+    <li>
+      <a href="proposal.html">Research Proposal</a>
+    </li>
+    <li>
+      <a href="https://github.com/YijiaWang-1/final_project#readme">Reproducibility</a>
+    </li>
+  </ul>
+</li>
+<li>
+  <a href="report.html">Report</a>
+</li>
+      </ul>
+      <ul class="nav navbar-nav navbar-right">
+        <li>
+  <a href="https://github.com/YijiaWang-1/final_project">GitHub</a>
+</li>
+      </ul>
+    </div><!--/.nav-collapse -->
+  </div><!--/.container -->
+</div><!--/.navbar -->
+
+<div id="header">
+
+
+
+<h1 class="title toc-ignore">Data &amp; Methodology</h1>
+
+</div>
+
+
+<style>
+.section.level2 {
+  position: relative;
+}
+
+.section.level2.has-code-toggle > h2 {
+  padding-right: 115px;
+}
+
+.code-toggle {
+  position: absolute;
+  right: 0;
+  top: 2px;
+  border: 1px solid #c8d5df;
+  border-radius: 5px;
+  padding: 5px 11px;
+  background: #fff;
+  color: #355c77;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.code-toggle:hover,
+.code-toggle:focus-visible {
+  background: #edf4f8;
+  border-color: #7190a4;
+}
+
+.code-details {
+  margin: 0.8em 0 1.6em;
+}
+
+.code-details.enhanced summary {
+  display: none;
+}
+
+.code-details pre {
+  max-height: 460px;
+  overflow: auto;
+  font-size: 12.5px;
+  line-height: 1.55;
+  background: #f6f8fa;
+  border: 1px solid #dce4ea;
+}
+
+.code-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.code-heading h2 {
+  flex: 1;
+  min-width: 0;
+}
+
+.code-heading .code-toggle {
+  position: static;
+  flex-shrink: 0;
+}
+</style>
+<div id="data-sources-and-scope" class="section level1">
+<h1>Data Sources and Scope</h1>
+<p>The data used in this project come from the NYC 311 Service Requests
+dataset, which contains records of non-emergency service requests. The
+project snapshot contains 10,531,510 requests created from January 1,
+2024 through November 9, 2026, across 13 files. The final month is
+incomplete.</p>
+</div>
+<div id="data-cleaning-and-processing" class="section level1">
+<h1>Data Cleaning and Processing</h1>
+<div id="import-and-quality-checks" class="section level2">
+<h2>Import and quality checks</h2>
+<p>The 13 CSV files were combined, and <code>source_file</code> was
+added to identify each file of origin. Columns were initially read as
+text to preserve identifiers and leading zeros in ZIP codes; the lengthy
+<code>Resolution Description</code> field was excluded. Important
+columns were renamed, such as <code>Unique Key</code> to
+<code>unique_key</code> and <code>Created Date</code> to
+<code>created_date</code>. Missing and duplicate request IDs were
+checked.</p>
+<details class="code-details">
+<summary>
+Show code
+</summary>
+<pre><code>data_files = list.files(
+  path = "../P8105_fianl_data",
+  pattern = "\\.csv$",
+  full.names = TRUE)
+
+stopifnot(length(data_files) == 13)
+
+requests_raw = data_files |&gt;
+  map(\(file_path) {
+    read_csv(file_path,
+             col_types = cols(.default = col_character()),
+             col_select = -`Resolution Description`,
+             show_col_types = FALSE,
+             progress = FALSE) |&gt;
+      mutate(source_file = basename(file_path))}) |&gt;
+  list_rbind() |&gt;
+  rename(unique_key = `Unique Key`,
+         created_date = `Created Date`,
+         closed_date = `Closed Date`,
+         agency_name = `Agency Name`,
+         complaint_type = `Problem (formerly Complaint Type)`,
+         incident_zip = `Incident Zip`,
+         status = Status,
+         resolution_updated_date = `Resolution Action Updated Date`,
+         police_precinct = `Police Precinct`,
+         borough = Borough,
+         location = Location)
+
+requests_raw |&gt;
+  summarize(n_requests = n(),
+            n_missing_ids = sum(is.na(unique_key) | str_trim(unique_key) == ""),
+            n_duplicate_ids = sum(duplicated(unique_key)))</code></pre>
+</details>
+</div>
+<div id="dates-and-closure-time" class="section level2">
+<h2>Dates and closure time</h2>
+<p>The three timestamp fields—<code>created_date</code>,
+<code>closed_date</code>, and <code>resolution_updated_date</code>—were
+parsed in the <code>America/New_York</code> time zone. Original
+timestamps remain available in the source CSV files. Separate flags
+identify nonblank timestamps that could not be parsed and timestamps
+falling in the repeated autumn hour.</p>
+<p>When clocks move forward, local times in the skipped hour do not
+exist. When clocks move backward, times from 1:00 to 1:59 a.m. occur
+twice; without a UTC offset, the original text does not identify which
+occurrence is intended. These uncertain timestamps were set to missing
+rather than assigned an arbitrary instant.</p>
+<p>Date-only fields (<code>created_day</code>, <code>year</code>,
+<code>month</code>, and <code>weekday</code>) were derived separately
+from the original creation date, so an uncertain hour does not
+automatically remove a request from daily or monthly counts.</p>
+<p>In an earlier scan of the 13 source files, the following field-level
+counts were found. Percentages use 10,531,510 requests as the
+denominator. The fields can overlap within a request, so these counts
+should not be added to obtain the number of distinct requests. These
+counts should be checked against the released data before
+publication.</p>
+<table>
+<colgroup>
+<col width="25%" />
+<col width="25%" />
+<col width="25%" />
+<col width="25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Timestamp field</th>
+<th align="right">Spring skipped hour</th>
+<th align="right">Autumn repeated hour</th>
+<th align="right">Autumn share of requests</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left"><code>created_date</code></td>
+<td align="right">2</td>
+<td align="right">2,367</td>
+<td align="right">0.0225%</td>
+</tr>
+<tr class="even">
+<td align="left"><code>closed_date</code></td>
+<td align="right">14</td>
+<td align="right">1,777</td>
+<td align="right">0.0169%</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>resolution_updated_date</code></td>
+<td align="right">22</td>
+<td align="right">1,764</td>
+<td align="right">0.0167%</td>
+</tr>
+</tbody>
+</table>
+<p>Alternative approaches include recovering a time-zone offset from an
+authoritative source, assigning one of the two possible instants, or
+examining both possibilities in a sensitivity analysis. An arbitrary
+choice can shift an elapsed time by an hour. The existing cleaning code
+instead uses missing timestamps when the instant is uncertain.</p>
+<p><code>closure_hours</code> measures elapsed time between the parsed
+creation and closing timestamps. If either is missing, the duration is
+missing too; it is not replaced with zero. Negative durations are
+flagged in <code>negative_closure</code> and set to missing in
+<code>closure_hours_valid</code>, while zero durations are retained.
+Closure-time analyses use closed records with an available, nonnegative
+<code>closure_hours_valid</code>.</p>
+<details class="code-details">
+<summary>
+Show code
+</summary>
+<pre><code>is_fall_repeated_hour = function(x) {
+  coalesce(lubridate::month(x) == 11 &amp;
+             lubridate::mday(x) &lt;= 7 &amp;
+             lubridate::wday(x, week_start = 7) == 1 &amp;
+             lubridate::hour(x) == 1,
+           FALSE)}
+
+
+requests_clean = requests_raw |&gt;
+  mutate(across(c(created_date, closed_date, resolution_updated_date),
+                ~ lubridate::mdy_hms(
+                  .x,
+                  tz = "America/New_York",
+                  quiet = TRUE)),
+         created_date_parse_failed = !is.na(requests_raw$created_date) &amp;
+           str_trim(requests_raw$created_date) != "" &amp;
+           is.na(created_date),
+         
+         closed_date_parse_failed = !is.na(requests_raw$closed_date) &amp;
+           str_trim(requests_raw$closed_date) != "" &amp;
+           is.na(closed_date),
+         
+         resolution_date_parse_failed = !is.na(requests_raw$resolution_updated_date) &amp;
+           str_trim(requests_raw$resolution_updated_date) != "" &amp;
+           is.na(resolution_updated_date))
+
+
+requests_clean = requests_clean |&gt;
+  mutate(created_day = lubridate::mdy(str_sub(requests_raw$created_date, 1, 10),
+                                      quiet = TRUE),
+         year = lubridate::year(created_day),
+         month = lubridate::month(created_day),
+         weekday = lubridate::wday(created_day, week_start = 1),
+         across(c(created_date, closed_date, resolution_updated_date),
+                is_fall_repeated_hour,
+                .names = "{.col}_ambiguous"),
+         across(c(created_date, closed_date, resolution_updated_date),
+                ~ if_else(is_fall_repeated_hour(.x),
+                          as.POSIXct(NA_character_, tz = "America/New_York"),
+                          .x)),
+         closure_hours = as.numeric(
+           difftime(closed_date, created_date, units = "hours")))
+
+
+requests_clean = requests_clean |&gt;
+  mutate(negative_closure = !is.na(closure_hours) &amp; closure_hours &lt; 0,
+         closure_hours_valid = if_else(negative_closure,
+                                       NA_real_,
+                                       closure_hours))
+
+requests_clean |&gt;
+  summarize(n_negative = sum(negative_closure),
+            n_zero = sum(closure_hours == 0, na.rm = TRUE),
+            most_negative_hours = min(closure_hours, na.rm = TRUE)) |&gt;
+  print(width = Inf)
+
+requests_clean |&gt;
+  filter(negative_closure) |&gt;
+  count(agency_name, sort = TRUE)
+
+requests_clean |&gt;
+  summarize(n_created_parse_failed = sum(created_date_parse_failed),
+            n_closed_parse_failed = sum(closed_date_parse_failed),
+            n_updated_parse_failed = sum(resolution_date_parse_failed),
+            n_created_ambiguous = sum(created_date_ambiguous),
+            n_closed_ambiguous = sum(closed_date_ambiguous),
+            n_updated_ambiguous = sum(resolution_updated_date_ambiguous),
+            n_missing_created_day = sum(is.na(created_day))) |&gt;
+  print(width = Inf)</code></pre>
+</details>
+</div>
+<div id="zip-codes-and-boroughs" class="section level2">
+<h2>ZIP codes and boroughs</h2>
+<p><code>incident_zip_raw</code> preserves the original ZIP value. For
+<code>incident_zip</code>, surrounding spaces were trimmed; blank
+values, values that are not five digits, and the placeholder
+<code>00000</code> were set to missing. The
+<code>zip_invalid_format</code> and <code>zip_placeholder</code> flags
+distinguish the last two cases. ZIP format alone does not establish that
+a ZIP matches a geographic boundary.</p>
+<p>For <code>borough</code>, spaces were trimmed and names converted to
+uppercase; blank values and <code>UNSPECIFIED</code> were set to
+missing. Requests themselves were retained.</p>
+<details class="code-details">
+<summary>
+Show code
+</summary>
+<pre><code>requests_clean = requests_clean |&gt;
+  mutate(incident_zip_raw = requests_raw$incident_zip,
+         incident_zip = na_if(str_trim(incident_zip_raw), ""),
+         
+         zip_invalid_format = !is.na(incident_zip) &amp;
+           !str_detect(incident_zip, "^[0-9]{5}$"),
+         
+         zip_placeholder = !is.na(incident_zip) &amp;
+           incident_zip == "00000",
+
+         incident_zip = if_else(zip_invalid_format | zip_placeholder,
+                                NA_character_, incident_zip),
+         
+         borough = na_if(str_to_upper(str_trim(borough)), ""),
+         borough = na_if(borough, "UNSPECIFIED"))
+
+requests_clean |&gt;
+  count(borough, sort = TRUE)
+
+requests_clean |&gt;
+  summarize(n_invalid_format = sum(zip_invalid_format),
+            n_placeholder = sum(zip_placeholder),
+            n_missing_zip = sum(is.na(incident_zip)),
+            n_missing_borough = sum(is.na(borough)),
+            n_missing_location = sum(is.na(location) | str_trim(location) == "")) |&gt;
+  print(width = Inf)</code></pre>
+</details>
+</div>
+<div id="geographic-coordinates" class="section level2">
+<h2>Geographic coordinates</h2>
+<p><code>longitude</code> and <code>latitude</code> were extracted as
+numeric values from the <code>POINT</code> text in
+<code>location</code>, which was retained. Missing or unparseable
+locations can lead to missing coordinates; affected requests remain
+available for analyses that do not require a location. No geographic
+boundary matching or coordinate correction is performed in this
+step.</p>
+<details class="code-details">
+<summary>
+Show code
+</summary>
+<pre><code>requests_clean = requests_clean |&gt;
+  extract(location,
+          into = c("longitude", "latitude"),
+          regex = "^\\s*POINT\\s*\\(\\s*([-+0-9.eE]+)\\s+([-+0-9.eE]+)\\s*\\)\\s*$",
+          remove = FALSE,
+          convert = TRUE)
+
+requests_clean |&gt;
+  summarize(n_missing_location = sum(is.na(location) | str_trim(location) == ""),
+            n_location_parse_failed = sum(!is.na(location) &amp;
+                                            str_trim(location) != "" &amp;
+                                            (is.na(longitude) | is.na(latitude))),
+            n_missing_coordinates = sum(is.na(longitude) | is.na(latitude)),
+            min_longitude = min(longitude, na.rm = TRUE),
+            max_longitude = max(longitude, na.rm = TRUE),
+            min_latitude = min(latitude, na.rm = TRUE),
+            max_latitude = max(latitude, na.rm = TRUE)) |&gt;
+  print(width = Inf)</code></pre>
+</details>
+</div>
+<div id="analysis-variables-and-request-groups" class="section level2">
+<h2>Analysis variables and request groups</h2>
+<p><code>complete_month</code> flags records created before November
+2026, <code>is_closed</code> identifies records whose status is
+<code>Closed</code>, and <code>closure_analysis_eligible</code>
+identifies closed records with an available, nonnegative closure time.
+Closure-time comparisons may reflect differences in request types and
+the exclusion of requests that were still open.</p>
+<p>The original <code>complaint_type</code> is retained, and a
+project-defined <code>request_group</code> combines related types into
+eight broader categories. Examples below illustrate the mapping; they
+are not exhaustive.</p>
+<ul>
+<li><strong>Noise:</strong> Complaint types beginning with “Noise,”
+including noise reports from different settings.</li>
+<li><strong>Parking &amp; Transportation:</strong> Parking and
+transportation concerns, such as illegal parking, blocked driveways,
+abandoned vehicles, and traffic signal conditions.</li>
+<li><strong>Housing &amp; Buildings:</strong> Building and indoor
+conditions, including heat or hot water, plumbing, water leaks, and
+electrical issues.</li>
+<li><strong>Sanitation &amp; Waste:</strong> Sanitation and disposal
+concerns, including dirty conditions, illegal dumping, missed
+collection, and street sweeping complaints.</li>
+<li><strong>Water &amp; Sewer:</strong> Water and sewer issues, such as
+water system and sewer complaints, water quality, and standing
+water.</li>
+<li><strong>Streets, Parks &amp; Trees:</strong> Conditions affecting
+public spaces and infrastructure, including street and sidewalk
+conditions, damaged trees, snow or ice, and graffiti.</li>
+<li><strong>Animals &amp; Environmental Health:</strong> Animal and
+environmental concerns, such as rodents, animal abuse, air quality, and
+smoking complaints.</li>
+<li><strong>Other Services &amp; Unspecified:</strong> Complaint types
+that do not match the groups above, including missing or unspecified
+types.</li>
+</ul>
+<p>The group assignment follows the rules in the cleaning code; it is a
+project-specific classification rather than an official NYC 311
+grouping. No proportions are precomputed.</p>
+<details class="code-details">
+<summary>
+Show code
+</summary>
+<pre><code>requests_clean = requests_clean |&gt;
+  mutate(request_group = case_when(
+    str_starts(complaint_type, "Noise") ~ "Noise",
+    
+    complaint_type %in% c(
+        "Illegal Parking", "Blocked Driveway",
+        "Abandoned Vehicle", "Derelict Vehicles",
+        "Traffic Signal Condition", "Traffic",
+        "For Hire Vehicle Complaint", "For Hire Vehicle Report",
+        "Taxi Complaint", "Taxi Report", "Taxi Compliment",
+        "Green Taxi Complaint", "Green Taxi Report",
+        "Taxi Licensee Complaint", "Dispatched Taxi Complaint",
+        "FHV Licensee Complaint", "Broken Parking Meter",
+        "Municipal Parking Facility", "Abandoned Bike",
+        "Bike/Roller/Skate Chronic", "Bike/Roller/Skate",
+        "E-Scooter", "Bike Rack", "Bike Rack Condition",
+        "Bus Stop Shelter Complaint", "Bus Stop Shelter Placement",
+        "Ferry Inquiry", "Ferry Complaint", "Wayfinding",
+        "Street Sign - Damaged", "Street Sign - Dangling",
+        "Street Sign - Missing", "Highway Sign - Damaged",
+        "Highway Sign - Missing", "Highway Sign - Dangling"
+      ) ~ "Parking &amp; Transportation",
+
+      complaint_type %in% c(
+        "HEAT/HOT WATER", "UNSANITARY CONDITION",
+        "PLUMBING", "PAINT/PLASTER", "DOOR/WINDOW",
+        "WATER LEAK", "General Construction/Plumbing",
+        "GENERAL", "ELECTRIC", "FLOORING/STAIRS",
+        "APPLIANCE", "Elevator", "ELEVATOR", "Building/Use",
+        "Lead", "SAFETY", "Safety", "Indoor Air Quality",
+        "Special Projects Inspection Team (SPIT)",
+        "Emergency Response Team (ERT)",
+        "Boilers", "Plumbing", "Electrical",
+        "Asbestos", "ASBESTOS", "School Maintenance",
+        "Construction Lead Dust", "OUTSIDE BUILDING",
+        "Non-Residential Heat", "Construction Safety Enforcement",
+        "Indoor Sewage", "BEST/Site Safety", "Mold",
+        "Scaffold Safety", "AHV Inspection Unit",
+        "Cranes and Derricks", "Building Drinking Water Tank",
+        "Cooling Tower", "Window Guard",
+        "Building Marshal's Office", "Building Marshals office",
+        "Building Condition", "Peeling Paint",
+        "Executive Inspections", "Facade Insp Safety Pgm",
+        "Sustainability Enforcement", "Stalled Sites"
+      ) ~ "Housing &amp; Buildings",
+
+      complaint_type %in% c(
+        "Dirty Condition", "Illegal Dumping", "Missed Collection",
+        "Residential Disposal Complaint", "Dead Animal",
+        "Street Sweeping Complaint", "Litter Basket Request",
+        "Sanitation Worker or Vehicle Complaint",
+        "Commercial Disposal Complaint", "Dumpster Complaint",
+        "Lot Condition", "Litter Basket Complaint",
+        "Industrial Waste", "Recycling Basket Complaint",
+        "Seasonal Collection", "Institution Disposal Complaint",
+        "Transfer Station Complaint", "Adopt-A-Basket",
+        "DSNY Internal"
+      ) ~ "Sanitation &amp; Waste",
+
+      complaint_type %in% c(
+        "Water System", "Sewer", "Water Maintenance",
+        "Water Conservation", "Sewer Maintenance",
+        "Standing Water", "Water Quality", "Drinking Water",
+        "Green Infrastructure", "Waste Water Treatment Plant",
+        "Dry Weather Discharge"
+      ) ~ "Water &amp; Sewer",
+
+      complaint_type %in% c(
+        "Street Condition", "Damaged Tree",
+        "Maintenance or Facility", "Snow or Ice",
+        "Sidewalk Condition", "Overgrown Tree/Branches",
+        "Obstruction", "Graffiti", "Dead/Dying Tree",
+        "Root/Sewer/Sidewalk Condition", "New Tree Request",
+        "Illegal Tree Damage", "Illegal Posting",
+        "Highway Condition", "Violation of Park Rules",
+        "Curb Condition", "Wood Pile Remaining",
+        "Bridge Condition", "Uprooted Stump", "LinkNYC",
+        "Plant", "Poison Ivy", "Posting Advertisement",
+        "Bench", "DEP Street Condition", "Public Toilet",
+        "Special Natural Area District (SNAD)", "Lifeguard",
+        "SNW", "Public Payphone Complaint",
+        "DEP Highway Condition", "Tunnel Condition",
+        "Leaning Bar", "DEP Sidewalk Condition",
+        "Street Light Condition"
+      ) ~ "Streets, Parks &amp; Trees",
+
+      complaint_type %in% c(
+        "Rodent", "Animal-Abuse", "Air Quality",
+        "Smoking or Vaping", "Smoking", "Animal in a Park",
+        "Unsanitary Animal Pvt Property",
+        "Hazardous Materials", "Hazardous Material",
+        "Unleashed Dog", "Unsanitary Pigeon Condition",
+        "Illegal Animal Kept as Pet", "Harboring Bees/Wasps",
+        "Mosquitoes", "Beach/Pool/Sauna Complaint",
+        "Pet Sale", "Illegal Animal Sold",
+        "Animal Facility - No Permit", "Pet Shop",
+        "Unsanitary Animal Facility", "Radioactive Material",
+        "Oil or Gas Spill", "Trapping Pigeon"
+      ) ~ "Animals &amp; Environmental Health",
+
+      TRUE ~ "Other Services &amp; Unspecified"))</code></pre>
+</details>
+</div>
+</div>
+<div id="analysis-data-dictionary" class="section level1">
+<h1>Analysis Data Dictionary</h1>
+<table>
+<colgroup>
+<col width="50%" />
+<col width="50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Variable</th>
+<th align="left">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left"><code>unique_key</code></td>
+<td align="left">Unique request identifier.</td>
+</tr>
+<tr class="even">
+<td align="left"><code>source_file</code></td>
+<td align="left">Original CSV filename.</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>created_day</code>, <code>year</code>,
+<code>month</code>, <code>weekday</code></td>
+<td align="left">Calendar date and derived fields; weekday uses Monday =
+1.</td>
+</tr>
+<tr class="even">
+<td align="left"><code>created_date</code>,
+<code>closed_date</code></td>
+<td align="left">Parsed New York timestamps; uncertain transition times
+are missing.</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>complaint_type</code>,
+<code>request_group</code></td>
+<td align="left">Original complaint type and project-defined group.</td>
+</tr>
+<tr class="even">
+<td align="left"><code>borough</code>, <code>incident_zip</code></td>
+<td align="left">Cleaned borough and ZIP code; unavailable or invalid
+entries are missing.</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>incident_zip_raw</code></td>
+<td align="left">Original ZIP value.</td>
+</tr>
+<tr class="even">
+<td align="left"><code>location</code>, <code>longitude</code>,
+<code>latitude</code></td>
+<td align="left">Original location and extracted coordinates.</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>status</code>, <code>agency_name</code>,
+<code>police_precinct</code></td>
+<td align="left">Request status, agency, and precinct.</td>
+</tr>
+<tr class="even">
+<td align="left"><code>closure_hours</code>,
+<code>closure_hours_valid</code></td>
+<td align="left">Elapsed closure time and the version with negative
+values set to missing.</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>negative_closure</code>, parsing and ambiguity
+flags</td>
+<td align="left">Indicate negative durations, parsing failures, and
+ambiguous autumn timestamps.</td>
+</tr>
+<tr class="even">
+<td align="left"><code>is_closed</code>,
+<code>closure_analysis_eligible</code>, <code>complete_month</code></td>
+<td align="left">Flags for status, closure-time eligibility, and
+complete-month analyses.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="access-and-reproducibility" class="section level1">
+<h1>Access and Reproducibility</h1>
+<p>For downstream analyses, download <code>requests_clean.rds</code>
+from the <a
+href="https://github.com/YijiaWang-1/final_project/releases/tag/data-v1">data-v1
+release</a> and place it in the project’s <code>data</code> folder. The
+cleaned data can then be read in R:</p>
+<pre class="r"><code>requests_clean = readRDS(&quot;data/requests_clean.rds&quot;)</code></pre>
+<p>To reproduce the cleaning process, download the 13 source CSV files
+from the same release, preserve their filenames, and follow the project
+<a
+href="https://github.com/YijiaWang-1/final_project#readme">README</a>.
+The full cleaning workflow is documented in <a
+href="https://github.com/YijiaWang-1/final_project/blob/data-v1/data_cleaning.Rmd">data_cleaning.Rmd</a>.</p>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.code-details').forEach(function (details, index) {
+    var section = details.closest('.section.level2');
+    var heading = section && section.querySelector('h2');
+
+    if (!heading) return;
+
+    details.id = 'cleaning-code-' + (index + 1);
+
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'code-toggle';
+    button.setAttribute('aria-controls', details.id);
+    button.setAttribute('aria-expanded', String(details.open));
+    button.textContent = details.open ? 'Hide code' : 'Show code';
+
+    button.addEventListener('click', function () {
+      details.open = !details.open;
+    });
+
+    details.addEventListener('toggle', function () {
+      button.setAttribute('aria-expanded', String(details.open));
+      button.textContent = details.open ? 'Hide code' : 'Show code';
+    });
+
+    section.classList.add('has-code-toggle');
+    var row = document.createElement('div');
+    row.className = 'code-heading';
+    heading.parentNode.insertBefore(row, heading);
+    row.appendChild(heading);
+    row.appendChild(button);
+    details.classList.add('enhanced');
+  });
+});
+</script>
+</div>
+
+<footer class="editorial-footer"><div class="footer-inner"><div><a class="footer-brand" href="index.html">NYC / 311</a><p>Columbia University · P8105 Data Science I<br>Fall 2026 · Student research project</p></div><div class="footer-links"><a href="data_sources.html">Data &amp; methods</a><a href="proposal.html">Research proposal</a><a href="https://github.com/YijiaWang-1/final_project">GitHub repository</a><a href="index.html#team">Research team</a></div></div><div class="footer-bottom">Not an official NYC government website. &nbsp; · &nbsp; Study snapshot: Jan 2024–Nov 9, 2026.</div></footer>
+<script src="site-ui.js"></script>
+
+
+</div>
+</div>
+
+</div>
+
+<script>
+
+// add bootstrap table styles to pandoc tables
+function bootstrapStylePandocTables() {
+  $('tr.odd').parent('tbody').parent('table').addClass('table table-condensed');
+}
+$(document).ready(function () {
+  bootstrapStylePandocTables();
+});
+
+
+</script>
+
+<!-- tabsets -->
+
+<script>
+$(document).ready(function () {
+  window.buildTabsets("TOC");
+});
+
+$(document).ready(function () {
+  $('.tabset-dropdown > .nav-tabs > li').click(function () {
+    $(this).parent().toggleClass('nav-tabs-open');
+  });
+});
+</script>
+
+<!-- code folding -->
+
+<script>
+$(document).ready(function ()  {
+
+    // temporarily add toc-ignore selector to headers for the consistency with Pandoc
+    $('.unlisted.unnumbered').addClass('toc-ignore')
+
+    // move toc-ignore selectors from section div to header
+    $('div.section.toc-ignore')
+        .removeClass('toc-ignore')
+        .children('h1,h2,h3,h4,h5').addClass('toc-ignore');
+
+    // establish options
+    var options = {
+      selectors: "h1,h2",
+      theme: "bootstrap3",
+      context: '.toc-content',
+      hashGenerator: function (text) {
+        return text.replace(/[.\\/?&!#<>]/g, '').replace(/\s/g, '_');
+      },
+      ignoreSelector: ".toc-ignore",
+      scrollTo: 0
+    };
+    options.showAndHide = true;
+    options.smoothScroll = true;
+
+    // tocify
+    var toc = $("#TOC").tocify(options).data("toc-tocify");
+});
+</script>
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

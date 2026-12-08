@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+
+<meta name="author" content="Haoyuan Dou (hd2651)" />
+
+
+<title>Temporal Patterns</title>
+
+<script src="site_libs/header-attrs-2.32/header-attrs.js"></script>
+<script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="site_libs/bootstrap-3.3.5/css/bootstrap.min.css" rel="stylesheet" />
+<script src="site_libs/bootstrap-3.3.5/js/bootstrap.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/html5shiv.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/respond.min.js"></script>
+<style>h1 {font-size: 34px;}
+       h1.title {font-size: 38px;}
+       h2 {font-size: 30px;}
+       h3 {font-size: 24px;}
+       h4 {font-size: 18px;}
+       h5 {font-size: 16px;}
+       h6 {font-size: 12px;}
+       code {color: inherit; background-color: rgba(0, 0, 0, 0.04);}
+       pre:not([class]) { background-color: white }</style>
+<script src="site_libs/jqueryui-1.13.2/jquery-ui.min.js"></script>
+<link href="site_libs/tocify-1.9.1/jquery.tocify.css" rel="stylesheet" />
+<script src="site_libs/tocify-1.9.1/jquery.tocify.js"></script>
+<script src="site_libs/navigation-1.1/tabsets.js"></script>
+<link href="site_libs/highlightjs-9.12.0/default.css" rel="stylesheet" />
+<script src="site_libs/highlightjs-9.12.0/highlight.js"></script>
+<link href="site_libs/htmltools-fill-0.5.9/fill.css" rel="stylesheet" />
+<script src="site_libs/htmlwidgets-1.6.4/htmlwidgets.js"></script>
+<script src="site_libs/plotly-binding-4.12.1/plotly.js"></script>
+<script src="site_libs/typedarray-0.1/typedarray.min.js"></script>
+<link href="site_libs/crosstalk-1.2.2/css/crosstalk.min.css" rel="stylesheet" />
+<script src="site_libs/crosstalk-1.2.2/js/crosstalk.min.js"></script>
+<link href="site_libs/plotly-htmlwidgets-css-2.25.2/plotly-htmlwidgets.css" rel="stylesheet" />
+<script src="site_libs/plotly-main-2.25.2/plotly-latest.min.js"></script>
+
+<style type="text/css">
+  code{white-space: pre-wrap;}
+  span.smallcaps{font-variant: small-caps;}
+  span.underline{text-decoration: underline;}
+  div.column{display: inline-block; vertical-align: top; width: 50%;}
+  div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+  ul.task-list{list-style: none;}
+    </style>
+
+<style type="text/css">code{white-space: pre;}</style>
+<script type="text/javascript">
+if (window.hljs) {
+  hljs.configure({languages: []});
+  hljs.initHighlightingOnLoad();
+  if (document.readyState && document.readyState === "complete") {
+    window.setTimeout(function() { hljs.initHighlighting(); }, 0);
+  }
+}
+</script>
+
+
+
+
+
+
+<link rel="stylesheet" href="styles.css" type="text/css" />
+
+
+
+<style type = "text/css">
+.main-container {
+  max-width: 940px;
+  margin-left: auto;
+  margin-right: auto;
+}
+img {
+  max-width:100%;
+}
+.tabbed-pane {
+  padding-top: 12px;
+}
+.html-widget {
+  margin-bottom: 20px;
+}
+button.code-folding-btn:focus {
+  outline: none;
+}
+summary {
+  display: list-item;
+}
+details > summary > p:only-child {
+  display: inline;
+}
+pre code {
+  padding: 0;
+}
+</style>
+
+
+<style type="text/css">
+.dropdown-submenu {
+  position: relative;
+}
+.dropdown-submenu>.dropdown-menu {
+  top: 0;
+  left: 100%;
+  margin-top: -6px;
+  margin-left: -1px;
+  border-radius: 0 6px 6px 6px;
+}
+.dropdown-submenu:hover>.dropdown-menu {
+  display: block;
+}
+.dropdown-submenu>a:after {
+  display: block;
+  content: " ";
+  float: right;
+  width: 0;
+  height: 0;
+  border-color: transparent;
+  border-style: solid;
+  border-width: 5px 0 5px 5px;
+  border-left-color: #cccccc;
+  margin-top: 5px;
+  margin-right: -10px;
+}
+.dropdown-submenu:hover>a:after {
+  border-left-color: #adb5bd;
+}
+.dropdown-submenu.pull-left {
+  float: none;
+}
+.dropdown-submenu.pull-left>.dropdown-menu {
+  left: -100%;
+  margin-left: 10px;
+  border-radius: 6px 0 6px 6px;
+}
+</style>
+
+<script type="text/javascript">
+// manage active state of menu based on current page
+$(document).ready(function () {
+  // active menu anchor
+  href = window.location.pathname
+  href = href.substr(href.lastIndexOf('/') + 1)
+  if (href === "")
+    href = "index.html";
+  var menuAnchor = $('a[href="' + href + '"]');
+
+  // mark the anchor link active (and if it's in a dropdown, also mark that active)
+  var dropdown = menuAnchor.closest('li.dropdown');
+  if (window.bootstrap) { // Bootstrap 4+
+    menuAnchor.addClass('active');
+    dropdown.find('> .dropdown-toggle').addClass('active');
+  } else { // Bootstrap 3
+    menuAnchor.parent().addClass('active');
+    dropdown.addClass('active');
+  }
+
+  // Navbar adjustments
+  var navHeight = $(".navbar").first().height() + 15;
+  var style = document.createElement('style');
+  var pt = "padding-top: " + navHeight + "px; ";
+  var mt = "margin-top: -" + navHeight + "px; ";
+  var css = "";
+  // offset scroll position for anchor links (for fixed navbar)
+  for (var i = 1; i <= 6; i++) {
+    css += ".section h" + i + "{ " + pt + mt + "}\n";
+  }
+  style.innerHTML = "body {" + pt + "padding-bottom: 40px; }\n" + css;
+  document.head.appendChild(style);
+});
+</script>
+
+<!-- tabsets -->
+
+<style type="text/css">
+.tabset-dropdown > .nav-tabs {
+  display: inline-table;
+  max-height: 500px;
+  min-height: 44px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.tabset-dropdown > .nav-tabs > li.active:before, .tabset-dropdown > .nav-tabs.nav-tabs-open:before {
+  content: "\e259";
+  font-family: 'Glyphicons Halflings';
+  display: inline-block;
+  padding: 10px;
+  border-right: 1px solid #ddd;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li.active:before {
+  content: "\e258";
+  font-family: 'Glyphicons Halflings';
+  border: none;
+}
+
+.tabset-dropdown > .nav-tabs > li.active {
+  display: block;
+}
+
+.tabset-dropdown > .nav-tabs > li > a,
+.tabset-dropdown > .nav-tabs > li > a:focus,
+.tabset-dropdown > .nav-tabs > li > a:hover {
+  border: none;
+  display: inline-block;
+  border-radius: 4px;
+  background-color: transparent;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li {
+  display: block;
+  float: none;
+}
+
+.tabset-dropdown > .nav-tabs > li {
+  display: none;
+}
+</style>
+
+<!-- code folding -->
+
+
+
+<style type="text/css">
+
+#TOC {
+  margin: 25px 0px 20px 0px;
+}
+@media (max-width: 768px) {
+#TOC {
+  position: relative;
+  width: 100%;
+}
+}
+
+@media print {
+.toc-content {
+  /* see https://github.com/w3c/csswg-drafts/issues/4434 */
+  float: right;
+}
+}
+
+.toc-content {
+  padding-left: 30px;
+  padding-right: 40px;
+}
+
+div.main-container {
+  max-width: 1200px;
+}
+
+div.tocify {
+  width: 20%;
+  max-width: 260px;
+  max-height: 85%;
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+  div.tocify {
+    width: 25%;
+  }
+}
+
+@media (max-width: 767px) {
+  div.tocify {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+.tocify ul, .tocify li {
+  line-height: 20px;
+}
+
+.tocify-subheader .tocify-item {
+  font-size: 0.90em;
+}
+
+.tocify .list-group-item {
+  border-radius: 0px;
+}
+
+.tocify-subheader {
+  display: inline;
+}
+.tocify-subheader .tocify-item {
+  font-size: 0.95em;
+}
+
+</style>
+
+
+
+</head>
+
+<body>
+
+
+<div class="container-fluid main-container">
+
+
+<!-- setup 3col/9col grid for toc_float and main content  -->
+<div class="row">
+<div class="col-xs-12 col-sm-4 col-md-3">
+<div id="TOC" class="tocify">
+</div>
+</div>
+
+<div class="toc-content col-xs-12 col-sm-8 col-md-9">
+
+
+
+
+<div class="navbar navbar-default  navbar-fixed-top" role="navigation">
+  <div class="container">
+    <div class="navbar-header">
+      <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-bs-toggle="collapse" data-target="#navbar" data-bs-target="#navbar">
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+      </button>
+      <a class="navbar-brand" href="index.html">NYC / 311</a>
+    </div>
+    <div id="navbar" class="navbar-collapse collapse">
+      <ul class="nav navbar-nav">
+        <li>
+  <a href="index.html">Home</a>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Explore
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="spatial_analysis.html">Spatial Patterns</a>
+    </li>
+    <li>
+      <a href="temporal_analysis.html">Temporal Patterns</a>
+    </li>
+    <li>
+      <a href="spatial_analysis.html#complaint-type-analysis">Complaint Profiles</a>
+    </li>
+    <li>
+      <a href="spatial_analysis.html#service-request-closure-analysis">Closure Time</a>
+    </li>
+    <li>
+      <a href="regression_analysis.html">Service Responsiveness</a>
+    </li>
+  </ul>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Data
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="data_sources.html">Data &amp; Methods</a>
+    </li>
+    <li>
+      <a href="proposal.html">Research Proposal</a>
+    </li>
+    <li>
+      <a href="https://github.com/YijiaWang-1/final_project#readme">Reproducibility</a>
+    </li>
+  </ul>
+</li>
+<li>
+  <a href="report.html">Report</a>
+</li>
+      </ul>
+      <ul class="nav navbar-nav navbar-right">
+        <li>
+  <a href="https://github.com/YijiaWang-1/final_project">GitHub</a>
+</li>
+      </ul>
+    </div><!--/.nav-collapse -->
+  </div><!--/.container -->
+</div><!--/.navbar -->
+
+<div id="header">
+
+
+
+<h1 class="title toc-ignore">Temporal Patterns</h1>
+<h4 class="author">Haoyuan Dou (hd2651)</h4>
+
+</div>
+
+
+<div id="introduction" class="section level1">
+<h1>Introduction</h1>
+<p>In this section, we look at how NYC 311 service requests change over
+time. Using data from January 2024 to November 2026, we compare request
+volume across years, months, days of the week, and hours of the day. We
+also build on the previous analysis by examining weekly and hourly
+patterns together.</p>
+</div>
+<div id="data-preparation" class="section level1">
+<h1>Data Preparation</h1>
+<pre class="r"><code>temporal_df = 
+  readRDS(&quot;data/requests_clean.rds&quot;) |&gt;
+  select(
+    unique_key,
+    created_date,
+    created_day,
+    year,
+    month,
+    weekday,
+    complete_month,
+    complaint_type,
+    request_group
+  )</code></pre>
+<pre class="r"><code>dim(temporal_df)</code></pre>
+<pre><code>## [1] 10531510        9</code></pre>
+<pre class="r"><code>names(temporal_df)</code></pre>
+<pre><code>## [1] &quot;unique_key&quot;     &quot;created_date&quot;   &quot;created_day&quot;    &quot;year&quot;           &quot;month&quot;          &quot;weekday&quot;       
+## [7] &quot;complete_month&quot; &quot;complaint_type&quot; &quot;request_group&quot;</code></pre>
+</div>
+<div id="annual-trends" class="section level1">
+<h1>Annual Trends</h1>
+<p>To ensure a fair comparison across years, we restrict the annual
+analysis to January through October of each year because the observation
+period in 2026 is incomplete.</p>
+<pre class="r"><code>annual_df = 
+  temporal_df |&gt;
+  filter(complete_month, month &lt;= 10) |&gt;
+  group_by(year) |&gt;
+  summarize(
+    n_requests = n(),
+    n_days = n_distinct(created_day),
+    avg_daily = n_requests / n_days
+  )
+
+annual_df</code></pre>
+<pre><code>## # A tibble: 3 × 4
+##    year n_requests n_days avg_daily
+##   &lt;dbl&gt;      &lt;int&gt;  &lt;int&gt;     &lt;dbl&gt;
+## 1  2024    2849025    305     9341.
+## 2  2025    3017801    304     9927.
+## 3  2026    3337571    304    10979.</code></pre>
+<pre class="r"><code>annual_df = 
+  annual_df |&gt;
+  arrange(year) |&gt;
+  mutate(
+    growth_rate = 
+      (n_requests - lag(n_requests)) /
+      lag(n_requests) * 100
+  )
+
+annual_df</code></pre>
+<pre><code>## # A tibble: 3 × 5
+##    year n_requests n_days avg_daily growth_rate
+##   &lt;dbl&gt;      &lt;int&gt;  &lt;int&gt;     &lt;dbl&gt;       &lt;dbl&gt;
+## 1  2024    2849025    305     9341.       NA   
+## 2  2025    3017801    304     9927.        5.92
+## 3  2026    3337571    304    10979.       10.6</code></pre>
+<pre class="r"><code>annual_df |&gt;
+  ggplot(aes(x = factor(year), y = n_requests,
+             fill = factor(year))) +
+  geom_col(width = 0.6) +
+  scale_fill_manual(
+    values = c(&quot;#69D2F2&quot;, &quot;#075778&quot;, &quot;#BF5540&quot;)
+  ) +
+  scale_y_continuous(labels = scales::comma) +
+  labs(
+    title = &quot;Annual NYC 311 Request Volume&quot;,
+    subtitle = &quot;January to October, 2024-2026&quot;,
+    x = &quot;Year&quot;,
+    y = &quot;Number of Requests&quot;
+  ) +
+  theme_minimal() +
+  theme(legend.position = &quot;none&quot;)</code></pre>
+<p><img src="temporal_analysis_files/figure-html/annual_plot-1.png" alt="" width="960" />
+From January to October, the number of NYC 311 service requests
+increased from 2.85 million in 2024 to 3.02 million in 2025 and 3.34
+million in 2026. The year-over-year growth rates were 5.92% and 10.60%,
+respectively.</p>
+<p>The daily average also increased, from 9341 requests in 2024 to 10979
+in 2026. Overall, request volume grew by approximately 17.15% between
+2024 and 2026. However, more requests do not necessarily mean that city
+services became less efficient.</p>
+</div>
+<div id="monthly-trends" class="section level1">
+<h1>Monthly Trends</h1>
+<p>To account for differences in the number of days across months, we
+calculate the average daily number of requests for each complete
+month.</p>
+<pre class="r"><code>monthly_df = 
+  temporal_df |&gt;
+  filter(complete_month) |&gt;
+  group_by(year, month) |&gt;
+  summarize(
+    n_requests = n(),
+    n_days = n_distinct(created_day),
+    avg_daily = n_requests / n_days
+  )
+
+monthly_df</code></pre>
+<pre><code>## # A tibble: 34 × 5
+## # Groups:   year [3]
+##     year month n_requests n_days avg_daily
+##    &lt;dbl&gt; &lt;dbl&gt;      &lt;int&gt;  &lt;int&gt;     &lt;dbl&gt;
+##  1  2024     1     287186     31     9264.
+##  2  2024     2     240436     29     8291.
+##  3  2024     3     266524     31     8598.
+##  4  2024     4     267565     30     8919.
+##  5  2024     5     283982     31     9161.
+##  6  2024     6     306094     30    10203.
+##  7  2024     7     298936     31     9643.
+##  8  2024     8     284823     31     9188.
+##  9  2024     9     306676     30    10223.
+## 10  2024    10     306803     31     9897.
+## # ℹ 24 more rows</code></pre>
+<pre class="r"><code>monthly_df |&gt;
+  ggplot(aes(x = month, y = avg_daily,
+             color = factor(year))) +
+  geom_line() +
+  geom_point() +
+  scale_color_manual(
+    values = c(&quot;#69D2F2&quot; ,&quot;#075778&quot;, &quot;#BF5540&quot;)
+  ) +
+  scale_x_continuous(
+    breaks = 1:12,
+    labels = month.abb
+  ) +
+  scale_y_continuous(labels = scales::comma) +
+  labs(
+    title = &quot;Monthly Average Daily Requests&quot;,
+    subtitle = &quot;Complete months from 2024 to 2026&quot;,
+    x = &quot;Month&quot;,
+    y = &quot;Average Daily Requests&quot;,
+    color = &quot;Year&quot;
+  ) +
+  theme_minimal() + 
+  theme(legend.position = &quot;bottom&quot;)</code></pre>
+<p><img src="temporal_analysis_files/figure-html/monthly_plot-1.png" alt="" width="960" />
+The monthly patterns differ somewhat across the three years. In 2024,
+the daily average was lowest in February (8291) and highest in September
+(10223). In 2025, January had the highest daily average at 11232
+requests.</p>
+<p>For every month from January to October, the daily average in 2026
+was higher than in both previous years. February 2026 stood out with
+approximately 11950 requests per day, the highest monthly average in our
+dataset.</p>
+<p>The overall monthly patterns are not entirely consistent across
+years. This may partly reflect differences in seasonal patterns across
+complaint types, as explored in the previous complaint-specific
+analysis.</p>
+</div>
+<div id="day-of-week-patterns" class="section level1">
+<h1>Day-of-Week Patterns</h1>
+<p>To examine weekly patterns in NYC 311 service requests, we compare
+the average daily number of requests across the seven days of the week
+using all complete months.</p>
+<pre class="r"><code>weekday_df = 
+  temporal_df |&gt;
+  filter(complete_month) |&gt;
+  group_by(weekday) |&gt;
+  summarize(
+    n_requests = n(),
+    n_days = n_distinct(created_day),
+    avg_daily = n_requests / n_days
+  )
+
+weekday_df</code></pre>
+<pre><code>## # A tibble: 7 × 4
+##   weekday n_requests n_days avg_daily
+##     &lt;dbl&gt;      &lt;int&gt;  &lt;int&gt;     &lt;dbl&gt;
+## 1       1    1590896    148    10749.
+## 2       2    1581580    148    10686.
+## 3       3    1519537    148    10267.
+## 4       4    1502488    148    10152.
+## 5       5    1509290    148    10198.
+## 6       6    1361147    148     9197.
+## 7       7    1383702    147     9413.</code></pre>
+<pre class="r"><code>weekday_weekend_df = 
+  weekday_df |&gt;
+  mutate(
+    day_type = case_when(
+      weekday &lt;= 5 ~ &quot;Weekday&quot;, 
+      weekday &gt;= 6 ~ &quot;Weekend&quot;
+    )
+  ) |&gt;
+  group_by(day_type) |&gt;
+  summarize(
+    n_requests = sum(n_requests),
+    n_days = sum(n_days),
+    avg_daily = n_requests / n_days
+  )
+
+weekday_weekend_df</code></pre>
+<pre><code>## # A tibble: 2 × 4
+##   day_type n_requests n_days avg_daily
+##   &lt;chr&gt;         &lt;int&gt;  &lt;int&gt;     &lt;dbl&gt;
+## 1 Weekday     7703791    740    10411.
+## 2 Weekend     2744849    295     9305.</code></pre>
+<pre class="r"><code>weekday_df |&gt;
+  mutate(
+    day_type = case_when(
+      weekday &lt;= 5 ~ &quot;Weekday&quot;, 
+      weekday &gt;= 6 ~ &quot;Weekend&quot;
+    )
+  ) |&gt;
+  ggplot(aes(x = factor(weekday), y = avg_daily,
+             fill = day_type)) +
+  geom_col(width = 0.6) +
+  scale_x_discrete(
+    labels = c(&quot;Mon&quot;, &quot;Tue&quot;, &quot;Wed&quot;, &quot;Thu&quot;, &quot;Fri&quot;, &quot;Sat&quot;, &quot;Sun&quot;)
+  ) +
+  scale_fill_manual(
+    values = c(&quot;#075778&quot;, &quot;#BF5540&quot;)
+  ) +
+  scale_y_continuous(labels = scales::comma) +
+  labs(
+    title = &quot;Average Daily Requests by Day of the Week&quot;,
+    subtitle = &quot;Complete months from 2024 to 2026&quot;,
+    x = &quot;Day of the Week&quot;,
+    y = &quot;Average Daily Requests&quot;,
+    fill = &quot;Day Type&quot;
+  ) +
+  theme_minimal() +
+  theme(legend.position = &quot;bottom&quot;)</code></pre>
+<p><img src="temporal_analysis_files/figure-html/weekday_plot-1.png" alt="" width="960" />
+Monday had the highest daily average, with about 10749 requests,
+followed by Tuesday with 10686. Saturday had the lowest average at 9197
+requests.</p>
+<p>On average, there were 10411 requests per day on weekdays and 9305 on
+weekends. Weekend request volume was about 10.62% lower than weekday
+volume.</p>
+<p>This difference may be related to residents’ daily activities and
+reporting habits, although our analysis cannot determine the exact
+reasons.</p>
+</div>
+<div id="hourly-patterns" class="section level1">
+<h1>Hourly Patterns</h1>
+<p>To explore intraday patterns in NYC 311 service requests, we examine
+the distribution of requests across the 24 hours of the day using
+complete months and valid creation timestamps. All hours are based on
+New York local time.</p>
+<pre class="r"><code>hourly_df = 
+  temporal_df |&gt;
+  select(created_date, complete_month) |&gt;
+  filter(complete_month, !is.na(created_date)) |&gt;
+  mutate(hour = lubridate::hour(created_date)) |&gt;
+  group_by(hour) |&gt;
+  summarize(
+    n_requests = n()
+  ) |&gt;
+  mutate(
+    proportion = n_requests / sum(n_requests) * 100
+  )
+
+hourly_df</code></pre>
+<pre><code>## # A tibble: 24 × 3
+##     hour n_requests proportion
+##    &lt;int&gt;      &lt;int&gt;      &lt;dbl&gt;
+##  1     0     364551       3.49
+##  2     1     242885       2.32
+##  3     2     166530       1.59
+##  4     3     128972       1.23
+##  5     4     121369       1.16
+##  6     5     140716       1.35
+##  7     6     230972       2.21
+##  8     7     387742       3.71
+##  9     8     538592       5.16
+## 10     9     615352       5.89
+## # ℹ 14 more rows</code></pre>
+<pre class="r"><code>hourly_df |&gt;
+  ggplot(aes(x = hour, y = proportion)) +
+  geom_col(fill = &quot;#075778&quot;, width = 0.8) +
+  scale_x_continuous(
+    breaks = seq(0, 23, by = 1)
+  ) +
+  labs(
+    title = &quot;Hourly Distribution of NYC 311 Requests&quot;,
+    subtitle = &quot;Complete months from 2024 to 2026&quot;,
+    x = &quot;Hour of the Day (New York Local Time)&quot;,
+    y = &quot;Percentage of Requests (%)&quot;
+  ) +
+  theme_minimal()</code></pre>
+<p><img src="temporal_analysis_files/figure-html/hourly_plot-1.png" alt="" width="960" />
+Of the 10448640 requests from complete months, we excluded 1457 because
+their creation timestamps were missing.</p>
+<p>Requests were least frequent at 4 a.m., accounting for only 1.16% of
+valid requests. The volume increased rapidly in the morning and peaked
+at 10 a.m., with 628409 requests (6.02%).</p>
+<p>Request volume then gradually declined during the afternoon, with a
+small increase around 9 to 10 p.m. This daily pattern may reflect both
+when problems occur and when residents choose to report them.</p>
+</div>
+<div id="interactive-temporal-heatmap" class="section level1">
+<h1>Interactive Temporal Heatmap</h1>
+<p>To further explore weekly and hourly patterns, we combine the day of
+the week and hour of the day in an interactive heatmap. The number of
+requests in each time interval is divided by the number of observed days
+for the corresponding day of the week.</p>
+<pre class="r"><code>heatmap_df = 
+  temporal_df |&gt;
+  select(created_date, weekday, complete_month) |&gt;
+  filter(complete_month, !is.na(created_date)) |&gt;
+  mutate(hour = lubridate::hour(created_date)) |&gt;
+  group_by(weekday, hour) |&gt;
+  summarize(
+    n_requests = n()
+  ) |&gt;
+  ungroup() |&gt;
+  left_join(
+    weekday_df |&gt; select(weekday, n_days),
+    by = &quot;weekday&quot;
+  ) |&gt;
+  mutate(
+    avg_requests = n_requests / n_days
+  )
+
+heatmap_df</code></pre>
+<pre><code>## # A tibble: 168 × 5
+##    weekday  hour n_requests n_days avg_requests
+##      &lt;dbl&gt; &lt;int&gt;      &lt;int&gt;  &lt;int&gt;        &lt;dbl&gt;
+##  1       1     0      50327    148         340.
+##  2       1     1      32121    148         217.
+##  3       1     2      22144    148         150.
+##  4       1     3      17091    148         115.
+##  5       1     4      17039    148         115.
+##  6       1     5      20994    148         142.
+##  7       1     6      35265    148         238.
+##  8       1     7      61866    148         418.
+##  9       1     8      82954    148         560.
+## 10       1     9      99744    148         674.
+## # ℹ 158 more rows</code></pre>
+<pre class="r"><code>heatmap_plot = 
+  heatmap_df |&gt;
+  ggplot(aes(x = hour, y = factor(weekday),
+             fill = avg_requests)) +
+  geom_tile(color = &quot;white&quot;) +
+  scale_x_continuous(breaks = 0:23) +
+  scale_y_discrete(
+    limits = as.character(7:1),
+    labels = c(&quot;Sun&quot;, &quot;Sat&quot;, &quot;Fri&quot;, &quot;Thu&quot;,
+               &quot;Wed&quot;, &quot;Tue&quot;, &quot;Mon&quot;)
+  ) +
+  scale_fill_gradient(
+    low = &quot;#EAF5F9&quot;,
+    high = &quot;#075778&quot;
+  ) +
+  labs(
+    title = &quot;Weekly and Hourly Patterns of NYC 311 Requests&quot;,
+    subtitle = &quot;Complete months from 2024 to 2026&quot;,
+    x = &quot;Hour of the Day (New York Local Time)&quot;,
+    y = &quot;Day of the Week&quot;,
+    fill = &quot;Average Requests&quot;
+  ) +
+  theme_minimal()
+
+ggplotly(heatmap_plot)</code></pre>
+<div class="plotly html-widget html-fill-item" id="htmlwidget-4fa48a3c9275eba67214" style="width:960px;height:576px;"></div>
+<script type="application/json" data-for="htmlwidget-4fa48a3c9275eba67214">{"x":{"data":[{"x":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23],"y":[1,2,3,4,5,6,7],"z":[[0.78148818743751303,0.4914690830259314,0.275417485501329,0.15705581473943156,0.09539345942906427,0.061232719483261783,0.11747671017710057,0.2463677659606133,0.41225395830655803,0.53182223967633779,0.59091201010574834,0.62006417771694466,0.5977874139468895,0.59663771893371853,0.58494725577999007,0.58557332732181588,0.57907356640577012,0.59044530222911451,0.58545949613239301,0.60927298095965676,0.63984803843863913,0.71700281862945847,0.73760626391499751,0.54353546906795092],[0.55558696168326793,0.33898266758623802,0.1731319321175393,0.093253586893846024,0.048277499519486226,0.033104571099076288,0.12616595249132251,0.26317455651407057,0.4709034789195789,0.57756622610150699,0.6182346489988354,0.60160322000746203,0.59060228159236605,0.58986737820389601,0.56899612197134997,0.54988863387113185,0.54034619602699918,0.520944746571393,0.51799382681153672,0.54632717898854677,0.60472373285696512,0.73065225502278197,0.90991215077956278,0.83305256255158455],[0.34246497902698786,0.16449399075152349,0.062376338372132446,0.0099042364353793804,0.0090223523692154542,0.059312356552511679,0.22209911020158965,0.49602586859927406,0.78225377909934757,0.88206496545954061,0.89728311870385646,0.87736158377333306,0.82875620428052943,0.79276855065745577,0.78986285572150539,0.74608522618065043,0.71546802039639545,0.64992594435085416,0.59429941094666849,0.56454147681662459,0.56555903535450602,0.62999310321435431,0.72929551030560669,0.66700962158128585],[0.28388752586294619,0.13154770653611766,0.039967438126787783,0,0.010028604701120443,0.061811028073309418,0.23296437414496815,0.54166902212624501,0.80353205874704625,0.92730109557135898,0.92118443813809403,0.8924553687519079,0.84750189378950092,0.79890782050267384,0.79350345404592582,0.77404547356043718,0.7328682713941681,0.66980225445747166,0.62960869221115467,0.59730686173640701,0.58563885716869979,0.62478094225920611,0.61723970287290686,0.48376994132079087],[0.30685043020113739,0.13985776792881613,0.050516128302825404,0.005822696077877141,0.010853957737402055,0.069646228814996561,0.25578029780546546,0.56152271982090962,0.81919115402444398,0.91900234038463713,0.93169920969620224,0.91221861679876082,0.84689135866677223,0.81478173369362428,0.82258301581738202,0.78902619647924732,0.74620959444639157,0.68649021447872727,0.65977364975635122,0.62173957285153814,0.5983583388922179,0.60902009112802002,0.58620416746752291,0.43004285052065078],[0.29227673069747978,0.12450394021278278,0.037502685223919405,0.0045677072144900271,0.011238368740601705,0.07350164505296955,0.26360419234117599,0.58191911540244434,0.87078137189503313,1,0.99462955216118121,0.97768154940246688,0.90880414259386977,0.86111456578515944,0.85218266306375556,0.83081393376824542,0.79024726672470524,0.7158072065756893,0.68249912376903676,0.64817348242450268,0.6347304035184913,0.66296199984171311,0.62441914366795925,0.45159247911178446],[0.40291926238312203,0.1970784763756826,0.084276459348536392,0.027146200549481601,0.026558277838705652,0.071274322475606861,0.23262518796567433,0.5333815731454995,0.77180684477709804,0.96163804312186951,0.9934763191515823,0.9713274616436961,0.91873099144120196,0.85958822797833723,0.8799733173538955,0.86727644804233039,0.81399029927527211,0.73007563851798252,0.69093355342747631,0.6465793073818219,0.62896423847049643,0.64655669496986889,0.60522120591992934,0.43948353251099526]],"text":[["hour:  0<br />factor(weekday): 7<br />avg_requests: 566.28571","hour:  1<br />factor(weekday): 7<br />avg_requests: 392.96599","hour:  2<br />factor(weekday): 7<br />avg_requests: 263.85034","hour:  3<br />factor(weekday): 7<br />avg_requests: 193.11565","hour:  4<br />factor(weekday): 7<br />avg_requests: 156.26531","hour:  5<br />factor(weekday): 7<br />avg_requests: 135.85034","hour:  6<br />factor(weekday): 7<br />avg_requests: 169.46259","hour:  7<br />factor(weekday): 7<br />avg_requests: 246.48980","hour:  8<br />factor(weekday): 7<br />avg_requests: 345.62585","hour:  9<br />factor(weekday): 7<br />avg_requests: 417.08163","hour: 10<br />factor(weekday): 7<br />avg_requests: 452.39456","hour: 11<br />factor(weekday): 7<br />avg_requests: 469.81633","hour: 12<br />factor(weekday): 7<br />avg_requests: 456.50340","hour: 13<br />factor(weekday): 7<br />avg_requests: 455.81633","hour: 14<br />factor(weekday): 7<br />avg_requests: 448.82993","hour: 15<br />factor(weekday): 7<br />avg_requests: 449.20408","hour: 16<br />factor(weekday): 7<br />avg_requests: 445.31973","hour: 17<br />factor(weekday): 7<br />avg_requests: 452.11565","hour: 18<br />factor(weekday): 7<br />avg_requests: 449.13605","hour: 19<br />factor(weekday): 7<br />avg_requests: 463.36735","hour: 20<br />factor(weekday): 7<br />avg_requests: 481.63946","hour: 21<br />factor(weekday): 7<br />avg_requests: 527.74830","hour: 22<br />factor(weekday): 7<br />avg_requests: 540.06122","hour: 23<br />factor(weekday): 7<br />avg_requests: 424.08163"],["hour:  0<br />factor(weekday): 6<br />avg_requests: 431.28378","hour:  1<br />factor(weekday): 6<br />avg_requests: 301.83784","hour:  2<br />factor(weekday): 6<br />avg_requests: 202.72297","hour:  3<br />factor(weekday): 6<br />avg_requests: 154.98649","hour:  4<br />factor(weekday): 6<br />avg_requests: 128.10811","hour:  5<br />factor(weekday): 6<br />avg_requests: 119.04054","hour:  6<br />factor(weekday): 6<br />avg_requests: 174.65541","hour:  7<br />factor(weekday): 6<br />avg_requests: 256.53378","hour:  8<br />factor(weekday): 6<br />avg_requests: 380.67568","hour:  9<br />factor(weekday): 6<br />avg_requests: 444.41892","hour: 10<br />factor(weekday): 6<br />avg_requests: 468.72297","hour: 11<br />factor(weekday): 6<br />avg_requests: 458.78378","hour: 12<br />factor(weekday): 6<br />avg_requests: 452.20946","hour: 13<br />factor(weekday): 6<br />avg_requests: 451.77027","hour: 14<br />factor(weekday): 6<br />avg_requests: 439.29730","hour: 15<br />factor(weekday): 6<br />avg_requests: 427.87838","hour: 16<br />factor(weekday): 6<br />avg_requests: 422.17568","hour: 17<br />factor(weekday): 6<br />avg_requests: 410.58108","hour: 18<br />factor(weekday): 6<br />avg_requests: 408.81757","hour: 19<br />factor(weekday): 6<br />avg_requests: 425.75000","hour: 20<br />factor(weekday): 6<br />avg_requests: 460.64865","hour: 21<br />factor(weekday): 6<br />avg_requests: 535.90541","hour: 22<br />factor(weekday): 6<br />avg_requests: 643.03378","hour: 23<br />factor(weekday): 6<br />avg_requests: 597.10135"],["hour:  0<br />factor(weekday): 5<br />avg_requests: 303.91892","hour:  1<br />factor(weekday): 5<br />avg_requests: 197.56081","hour:  2<br />factor(weekday): 5<br />avg_requests: 136.53378","hour:  3<br />factor(weekday): 5<br />avg_requests: 105.17568","hour:  4<br />factor(weekday): 5<br />avg_requests: 104.64865","hour:  5<br />factor(weekday): 5<br />avg_requests: 134.70270","hour:  6<br />factor(weekday): 5<br />avg_requests: 231.98649","hour:  7<br />factor(weekday): 5<br />avg_requests: 395.68919","hour:  8<br />factor(weekday): 5<br />avg_requests: 566.74324","hour:  9<br />factor(weekday): 5<br />avg_requests: 626.39189","hour: 10<br />factor(weekday): 5<br />avg_requests: 635.48649","hour: 11<br />factor(weekday): 5<br />avg_requests: 623.58108","hour: 12<br />factor(weekday): 5<br />avg_requests: 594.53378","hour: 13<br />factor(weekday): 5<br />avg_requests: 573.02703","hour: 14<br />factor(weekday): 5<br />avg_requests: 571.29054","hour: 15<br />factor(weekday): 5<br />avg_requests: 545.12838","hour: 16<br />factor(weekday): 5<br />avg_requests: 526.83108","hour: 17<br />factor(weekday): 5<br />avg_requests: 487.66216","hour: 18<br />factor(weekday): 5<br />avg_requests: 454.41892","hour: 19<br />factor(weekday): 5<br />avg_requests: 436.63514","hour: 20<br />factor(weekday): 5<br />avg_requests: 437.24324","hour: 21<br />factor(weekday): 5<br />avg_requests: 475.75000","hour: 22<br />factor(weekday): 5<br />avg_requests: 535.09459","hour: 23<br />factor(weekday): 5<br />avg_requests: 497.87162"],["hour:  0<br />factor(weekday): 4<br />avg_requests: 268.91216","hour:  1<br />factor(weekday): 4<br />avg_requests: 177.87162","hour:  2<br />factor(weekday): 4<br />avg_requests: 123.14189","hour:  3<br />factor(weekday): 4<br />avg_requests:  99.25676","hour:  4<br />factor(weekday): 4<br />avg_requests: 105.25000","hour:  5<br />factor(weekday): 4<br />avg_requests: 136.19595","hour:  6<br />factor(weekday): 4<br />avg_requests: 238.47973","hour:  7<br />factor(weekday): 4<br />avg_requests: 422.96622","hour:  8<br />factor(weekday): 4<br />avg_requests: 579.45946","hour:  9<br />factor(weekday): 4<br />avg_requests: 653.42568","hour: 10<br />factor(weekday): 4<br />avg_requests: 649.77027","hour: 11<br />factor(weekday): 4<br />avg_requests: 632.60135","hour: 12<br />factor(weekday): 4<br />avg_requests: 605.73649","hour: 13<br />factor(weekday): 4<br />avg_requests: 576.69595","hour: 14<br />factor(weekday): 4<br />avg_requests: 573.46622","hour: 15<br />factor(weekday): 4<br />avg_requests: 561.83784","hour: 16<br />factor(weekday): 4<br />avg_requests: 537.22973","hour: 17<br />factor(weekday): 4<br />avg_requests: 499.54054","hour: 18<br />factor(weekday): 4<br />avg_requests: 475.52027","hour: 19<br />factor(weekday): 4<br />avg_requests: 456.21622","hour: 20<br />factor(weekday): 4<br />avg_requests: 449.24324","hour: 21<br />factor(weekday): 4<br />avg_requests: 472.63514","hour: 22<br />factor(weekday): 4<br />avg_requests: 468.12838","hour: 23<br />factor(weekday): 4<br />avg_requests: 388.36486"],["hour:  0<br />factor(weekday): 3<br />avg_requests: 282.63514","hour:  1<br />factor(weekday): 3<br />avg_requests: 182.83784","hour:  2<br />factor(weekday): 3<br />avg_requests: 129.44595","hour:  3<br />factor(weekday): 3<br />avg_requests: 102.73649","hour:  4<br />factor(weekday): 3<br />avg_requests: 105.74324","hour:  5<br />factor(weekday): 3<br />avg_requests: 140.87838","hour:  6<br />factor(weekday): 3<br />avg_requests: 252.11486","hour:  7<br />factor(weekday): 3<br />avg_requests: 434.83108","hour:  8<br />factor(weekday): 3<br />avg_requests: 588.81757","hour:  9<br />factor(weekday): 3<br />avg_requests: 648.46622","hour: 10<br />factor(weekday): 3<br />avg_requests: 656.05405","hour: 11<br />factor(weekday): 3<br />avg_requests: 644.41216","hour: 12<br />factor(weekday): 3<br />avg_requests: 605.37162","hour: 13<br />factor(weekday): 3<br />avg_requests: 586.18243","hour: 14<br />factor(weekday): 3<br />avg_requests: 590.84459","hour: 15<br />factor(weekday): 3<br />avg_requests: 570.79054","hour: 16<br />factor(weekday): 3<br />avg_requests: 545.20270","hour: 17<br />factor(weekday): 3<br />avg_requests: 509.51351","hour: 18<br />factor(weekday): 3<br />avg_requests: 493.54730","hour: 19<br />factor(weekday): 3<br />avg_requests: 470.81757","hour: 20<br />factor(weekday): 3<br />avg_requests: 456.84459","hour: 21<br />factor(weekday): 3<br />avg_requests: 463.21622","hour: 22<br />factor(weekday): 3<br />avg_requests: 449.58108","hour: 23<br />factor(weekday): 3<br />avg_requests: 356.25676"],["hour:  0<br />factor(weekday): 2<br />avg_requests: 273.92568","hour:  1<br />factor(weekday): 2<br />avg_requests: 173.66216","hour:  2<br />factor(weekday): 2<br />avg_requests: 121.66892","hour:  3<br />factor(weekday): 2<br />avg_requests: 101.98649","hour:  4<br />factor(weekday): 2<br />avg_requests: 105.97297","hour:  5<br />factor(weekday): 2<br />avg_requests: 143.18243","hour:  6<br />factor(weekday): 2<br />avg_requests: 256.79054","hour:  7<br />factor(weekday): 2<br />avg_requests: 447.02027","hour:  8<br />factor(weekday): 2<br />avg_requests: 619.64865","hour:  9<br />factor(weekday): 2<br />avg_requests: 696.87162","hour: 10<br />factor(weekday): 2<br />avg_requests: 693.66216","hour: 11<br />factor(weekday): 2<br />avg_requests: 683.53378","hour: 12<br />factor(weekday): 2<br />avg_requests: 642.37162","hour: 13<br />factor(weekday): 2<br />avg_requests: 613.87162","hour: 14<br />factor(weekday): 2<br />avg_requests: 608.53378","hour: 15<br />factor(weekday): 2<br />avg_requests: 595.76351","hour: 16<br />factor(weekday): 2<br />avg_requests: 571.52027","hour: 17<br />factor(weekday): 2<br />avg_requests: 527.03378","hour: 18<br />factor(weekday): 2<br />avg_requests: 507.12838","hour: 19<br />factor(weekday): 2<br />avg_requests: 486.61486","hour: 20<br />factor(weekday): 2<br />avg_requests: 478.58108","hour: 21<br />factor(weekday): 2<br />avg_requests: 495.45270","hour: 22<br />factor(weekday): 2<br />avg_requests: 472.41892","hour: 23<br />factor(weekday): 2<br />avg_requests: 369.13514"],["hour:  0<br />factor(weekday): 1<br />avg_requests: 340.04730","hour:  1<br />factor(weekday): 1<br />avg_requests: 217.03378","hour:  2<br />factor(weekday): 1<br />avg_requests: 149.62162","hour:  3<br />factor(weekday): 1<br />avg_requests: 115.47973","hour:  4<br />factor(weekday): 1<br />avg_requests: 115.12838","hour:  5<br />factor(weekday): 1<br />avg_requests: 141.85135","hour:  6<br />factor(weekday): 1<br />avg_requests: 238.27703","hour:  7<br />factor(weekday): 1<br />avg_requests: 418.01351","hour:  8<br />factor(weekday): 1<br />avg_requests: 560.50000","hour:  9<br />factor(weekday): 1<br />avg_requests: 673.94595","hour: 10<br />factor(weekday): 1<br />avg_requests: 692.97297","hour: 11<br />factor(weekday): 1<br />avg_requests: 679.73649","hour: 12<br />factor(weekday): 1<br />avg_requests: 648.30405","hour: 13<br />factor(weekday): 1<br />avg_requests: 612.95946","hour: 14<br />factor(weekday): 1<br />avg_requests: 625.14189","hour: 15<br />factor(weekday): 1<br />avg_requests: 617.55405","hour: 16<br />factor(weekday): 1<br />avg_requests: 585.70946","hour: 17<br />factor(weekday): 1<br />avg_requests: 535.56081","hour: 18<br />factor(weekday): 1<br />avg_requests: 512.16892","hour: 19<br />factor(weekday): 1<br />avg_requests: 485.66216","hour: 20<br />factor(weekday): 1<br />avg_requests: 475.13514","hour: 21<br />factor(weekday): 1<br />avg_requests: 485.64865","hour: 22<br />factor(weekday): 1<br />avg_requests: 460.94595","hour: 23<br />factor(weekday): 1<br />avg_requests: 361.89865"]],"colorscale":[[0,"#EAF5F9"],[0.0045677072144900271,"#E9F4F8"],[0.005822696077877141,"#E9F4F8"],[0.0090223523692154542,"#E8F3F8"],[0.0099042364353793804,"#E8F3F8"],[0.010028604701120443,"#E8F3F8"],[0.010853957737402055,"#E8F3F8"],[0.011238368740601705,"#E8F3F7"],[0.026558277838705652,"#E4F0F5"],[0.027146200549481601,"#E4F0F5"],[0.033104571099076288,"#E3EFF5"],[0.037502685223919405,"#E2EFF4"],[0.039967438126787783,"#E2EEF4"],[0.048277499519486226,"#E0EDF2"],[0.050516128302825404,"#DFECF2"],[0.059312356552511679,"#DEEBF1"],[0.061232719483261783,"#DDEBF1"],[0.061811028073309418,"#DDEAF1"],[0.062376338372132446,"#DDEAF1"],[0.069646228814996561,"#DBE9F0"],[0.071274322475606861,"#DBE9EF"],[0.07350164505296955,"#DBE8EF"],[0.084276459348536392,"#D8E7EE"],[0.093253586893846024,"#D7E5EC"],[0.09539345942906427,"#D6E5EC"],[0.11747671017710057,"#D2E1E9"],[0.12450394021278278,"#D0E0E8"],[0.12616595249132251,"#D0E0E8"],[0.13154770653611766,"#CFDFE7"],[0.13985776792881613,"#CDDDE6"],[0.15705581473943156,"#C9DAE4"],[0.16449399075152349,"#C8D9E3"],[0.1731319321175393,"#C6D8E2"],[0.1970784763756826,"#C1D4DE"],[0.22209911020158965,"#BCD0DB"],[0.23262518796567433,"#BACEDA"],[0.23296437414496815,"#BACEDA"],[0.2463677659606133,"#B7CBD8"],[0.25578029780546546,"#B5CAD7"],[0.26317455651407057,"#B4C9D6"],[0.26360419234117599,"#B3C9D6"],[0.275417485501329,"#B1C7D4"],[0.28388752586294619,"#AFC5D3"],[0.29227673069747978,"#AEC4D2"],[0.30685043020113739,"#ABC2D0"],[0.33898266758623802,"#A4BCCC"],[0.34246497902698786,"#A3BCCB"],[0.40291926238312203,"#97B2C3"],[0.41225395830655803,"#95B0C2"],[0.43004285052065078,"#92AEC0"],[0.43948353251099526,"#90ACBF"],[0.45159247911178446,"#8DAABD"],[0.4709034789195789,"#89A7BA"],[0.48376994132079087,"#87A5B9"],[0.4914690830259314,"#85A4B8"],[0.49602586859927406,"#84A3B7"],[0.51799382681153672,"#80A0B4"],[0.520944746571393,"#7F9FB4"],[0.53182223967633779,"#7D9DB3"],[0.5333815731454995,"#7D9DB2"],[0.54034619602699918,"#7B9CB1"],[0.54166902212624501,"#7B9CB1"],[0.54353546906795092,"#7A9BB1"],[0.54632717898854677,"#7A9BB1"],[0.54988863387113185,"#799AB0"],[0.55558696168326793,"#789AB0"],[0.56152271982090962,"#7799AF"],[0.56454147681662459,"#7698AE"],[0.56555903535450602,"#7698AE"],[0.56899612197134997,"#7597AE"],[0.57756622610150699,"#7496AD"],[0.57907356640577012,"#7396AD"],[0.58191911540244434,"#7395AC"],[0.58494725577999007,"#7295AC"],[0.58545949613239301,"#7295AC"],[0.58557332732181588,"#7295AC"],[0.58563885716869979,"#7295AC"],[0.58620416746752291,"#7295AC"],[0.58986737820389601,"#7194AB"],[0.59044530222911451,"#7194AB"],[0.59060228159236605,"#7194AB"],[0.59091201010574834,"#7194AB"],[0.59429941094666849,"#7094AB"],[0.59663771893371853,"#7093AA"],[0.59730686173640701,"#6F93AA"],[0.5977874139468895,"#6F93AA"],[0.5983583388922179,"#6F93AA"],[0.60160322000746203,"#6F92AA"],[0.60472373285696512,"#6E92A9"],[0.60522120591992934,"#6E92A9"],[0.60902009112802002,"#6D91A9"],[0.60927298095965676,"#6D91A9"],[0.61723970287290686,"#6B90A8"],[0.6182346489988354,"#6B90A7"],[0.62006417771694466,"#6B90A7"],[0.62173957285153814,"#6A8FA7"],[0.62441914366795925,"#6A8FA7"],[0.62478094225920611,"#6A8FA7"],[0.62896423847049643,"#698EA6"],[0.62960869221115467,"#698EA6"],[0.62999310321435431,"#698EA6"],[0.6347304035184913,"#688DA5"],[0.63984803843863913,"#678CA5"],[0.64655669496986889,"#658BA4"],[0.6465793073818219,"#658BA4"],[0.64817348242450268,"#658BA4"],[0.64992594435085416,"#658BA3"],[0.65977364975635122,"#6389A2"],[0.66296199984171311,"#6289A2"],[0.66700962158128585,"#6188A1"],[0.66980225445747166,"#6188A1"],[0.68249912376903676,"#5E869F"],[0.68649021447872727,"#5D859F"],[0.69093355342747631,"#5C859E"],[0.71546802039639545,"#57819B"],[0.7158072065756893,"#57819B"],[0.71700281862945847,"#57819B"],[0.72929551030560669,"#547F99"],[0.73007563851798252,"#547F99"],[0.73065225502278197,"#547F99"],[0.7328682713941681,"#537E99"],[0.73760626391499751,"#527D98"],[0.74608522618065043,"#507C97"],[0.74620959444639157,"#507C97"],[0.77180684477709804,"#4B7894"],[0.77404547356043718,"#4A7894"],[0.78148818743751303,"#497793"],[0.78225377909934757,"#497793"],[0.78902619647924732,"#477692"],[0.78986285572150539,"#477692"],[0.79024726672470524,"#477692"],[0.79276855065745577,"#467591"],[0.79350345404592582,"#467591"],[0.79890782050267384,"#457491"],[0.80353205874704625,"#447490"],[0.81399029927527211,"#42728F"],[0.81478173369362428,"#41728F"],[0.81919115402444398,"#40718E"],[0.82258301581738202,"#40718E"],[0.82875620428052943,"#3E708D"],[0.83081393376824542,"#3E708D"],[0.83305256255158455,"#3D6F8C"],[0.84689135866677223,"#3A6D8B"],[0.84750189378950092,"#3A6D8B"],[0.85218266306375556,"#396C8A"],[0.85958822797833723,"#376B89"],[0.86111456578515944,"#366B89"],[0.86727644804233039,"#356A88"],[0.87078137189503313,"#346A88"],[0.87736158377333306,"#326987"],[0.8799733173538955,"#326887"],[0.88206496545954061,"#316886"],[0.8924553687519079,"#2F6685"],[0.89728311870385646,"#2D6685"],[0.90880414259386977,"#2A6483"],[0.90991215077956278,"#2A6483"],[0.91221861679876082,"#296483"],[0.91873099144120196,"#276382"],[0.91900234038463713,"#276382"],[0.92118443813809403,"#276282"],[0.92730109557135898,"#256181"],[0.93169920969620224,"#246180"],[0.96163804312186951,"#1A5C7D"],[0.9713274616436961,"#165B7B"],[0.97768154940246688,"#135A7B"],[0.9934763191515823,"#0B5879"],[0.99462955216118121,"#0A5879"],[1,"#075778"]],"type":"heatmap","showscale":false,"autocolorscale":false,"showlegend":false,"xaxis":"x","yaxis":"y","hoverinfo":"text","frame":null},{"x":[0],"y":[1],"name":"085e26b915bc37ee9f9a0ab55cb55312","type":"scatter","mode":"markers","opacity":0,"hoverinfo":"skip","showlegend":false,"marker":{"color":[0,1],"colorscale":[[0,"#EAF5F9"],[0.0033444816053511657,"#E9F4F9"],[0.0066889632107023315,"#E9F4F8"],[0.010033444816053521,"#E8F3F8"],[0.013377926421404686,"#E7F3F7"],[0.016722408026755852,"#E6F2F7"],[0.020066889632107017,"#E6F2F6"],[0.023411371237458182,"#E5F1F6"],[0.026755852842809371,"#E4F0F5"],[0.030100334448160536,"#E4F0F5"],[0.033444816053511704,"#E3EFF4"],[0.036789297658862866,"#E2EFF4"],[0.040133779264214055,"#E2EEF4"],[0.043478260869565223,"#E1EEF3"],[0.046822742474916391,"#E0EDF3"],[0.050167224080267581,"#E0ECF2"],[0.053511705685618721,"#DFECF2"],[0.05685618729096991,"#DEEBF1"],[0.060200668896321051,"#DDEBF1"],[0.06354515050167224,"#DDEAF0"],[0.066889632107023436,"#DCEAF0"],[0.070234113712374577,"#DBE9EF"],[0.073578595317725759,"#DBE8EF"],[0.0769230769230769,"#DAE8EF"],[0.080267558528428096,"#D9E7EE"],[0.083612040133779278,"#D9E7EE"],[0.086956521739130418,"#D8E6ED"],[0.090301003344481615,"#D7E6ED"],[0.093645484949832755,"#D6E5EC"],[0.096989966555183937,"#D6E4EC"],[0.10033444816053513,"#D5E4EB"],[0.10367892976588627,"#D4E3EB"],[0.10702341137123747,"#D4E3EB"],[0.11036789297658861,"#D3E2EA"],[0.11371237458193979,"#D2E2EA"],[0.11705685618729099,"#D2E1E9"],[0.12040133779264213,"#D1E1E9"],[0.12374581939799331,"#D0E0E8"],[0.12709030100334445,"#D0DFE8"],[0.13043478260869565,"#CFDFE7"],[0.13377926421404684,"#CEDEE7"],[0.13712374581939799,"#CDDEE6"],[0.14046822742474918,"#CDDDE6"],[0.14381270903010032,"#CCDDE6"],[0.14715719063545149,"#CBDCE5"],[0.15050167224080269,"#CBDBE5"],[0.15384615384615383,"#CADBE4"],[0.15719063545150502,"#C9DAE4"],[0.16053511705685616,"#C9DAE3"],[0.16387959866220736,"#C8D9E3"],[0.16722408026755853,"#C7D9E2"],[0.17056856187290967,"#C7D8E2"],[0.17391304347826086,"#C6D8E2"],[0.17725752508361201,"#C5D7E1"],[0.1806020066889632,"#C4D6E1"],[0.1839464882943144,"#C4D6E0"],[0.18729096989966554,"#C3D5E0"],[0.19063545150501673,"#C2D5DF"],[0.19397993311036787,"#C2D4DF"],[0.19732441471571904,"#C1D4DE"],[0.20066889632107024,"#C0D3DE"],[0.20401337792642138,"#C0D3DE"],[0.20735785953177258,"#BFD2DD"],[0.21070234113712372,"#BED1DD"],[0.21404682274247491,"#BED1DC"],[0.21739130434782608,"#BDD0DC"],[0.22073578595317725,"#BCD0DB"],[0.22408026755852836,"#BCCFDB"],[0.22742474916387953,"#BBCFDA"],[0.23076923076923073,"#BACEDA"],[0.23411371237458192,"#B9CEDA"],[0.23745819397993312,"#B9CDD9"],[0.2408026755852842,"#B8CCD9"],[0.2441471571906354,"#B7CCD8"],[0.2474916387959866,"#B7CBD8"],[0.25083612040133779,"#B6CBD7"],[0.25418060200668896,"#B5CAD7"],[0.25752508361204007,"#B5CAD6"],[0.26086956521739124,"#B4C9D6"],[0.26421404682274241,"#B3C9D6"],[0.26755852842809363,"#B3C8D5"],[0.2709030100334448,"#B2C7D5"],[0.27424749163879591,"#B1C7D4"],[0.27759197324414708,"#B1C6D4"],[0.28093645484949831,"#B0C6D3"],[0.28428093645484948,"#AFC5D3"],[0.28762541806020064,"#AFC5D2"],[0.29096989966555176,"#AEC4D2"],[0.29431438127090293,"#ADC4D2"],[0.29765886287625415,"#ACC3D1"],[0.30100334448160532,"#ACC2D1"],[0.30434782608695654,"#ABC2D0"],[0.3076923076923076,"#AAC1D0"],[0.31103678929765882,"#AAC1CF"],[0.31438127090300999,"#A9C0CF"],[0.31772575250836116,"#A8C0CE"],[0.32107023411371238,"#A8BFCE"],[0.32441471571906344,"#A7BFCE"],[0.32775919732441466,"#A6BECD"],[0.33110367892976583,"#A6BECD"],[0.33444816053511706,"#A5BDCC"],[0.33779264214046822,"#A4BCCC"],[0.34113712374581934,"#A4BCCB"],[0.34448160535117051,"#A3BBCB"],[0.34782608695652167,"#A2BBCA"],[0.3511705685618729,"#A2BACA"],[0.35451505016722407,"#A1BACA"],[0.35785953177257518,"#A0B9C9"],[0.36120401337792635,"#A0B9C9"],[0.36454849498327757,"#9FB8C8"],[0.36789297658862874,"#9EB8C8"],[0.37123745819397991,"#9DB7C7"],[0.37458193979933102,"#9DB6C7"],[0.37792642140468219,"#9CB6C7"],[0.38127090301003341,"#9BB5C6"],[0.38461538461538458,"#9BB5C6"],[0.38795986622073575,"#9AB4C5"],[0.39130434782608686,"#99B4C5"],[0.39464882943143809,"#99B3C4"],[0.39799331103678925,"#98B3C4"],[0.40133779264214042,"#97B2C3"],[0.40468227424749165,"#97B2C3"],[0.4080267558528427,"#96B1C3"],[0.41137123745819393,"#95B1C2"],[0.4147157190635451,"#95B0C2"],[0.41806020066889626,"#94AFC1"],[0.42140468227424749,"#93AFC1"],[0.42474916387959855,"#93AEC0"],[0.42809364548494977,"#92AEC0"],[0.43143812709030094,"#91ADC0"],[0.43478260869565216,"#91ADBF"],[0.43812709030100333,"#90ACBF"],[0.4414715719063545,"#8FACBE"],[0.44481605351170572,"#8FABBE"],[0.44816053511705678,"#8EABBD"],[0.451505016722408,"#8DAABD"],[0.45484949832775917,"#8CAABD"],[0.4581939799331104,"#8CA9BC"],[0.46153846153846156,"#8BA8BC"],[0.46488294314381268,"#8AA8BB"],[0.46822742474916385,"#8AA7BB"],[0.47157190635451501,"#89A7BA"],[0.47491638795986624,"#88A6BA"],[0.47826086956521741,"#88A6B9"],[0.48160535117056852,"#87A5B9"],[0.48494983277591969,"#86A5B9"],[0.48829431438127091,"#86A4B8"],[0.49163879598662208,"#85A4B8"],[0.49498327759197325,"#84A3B7"],[0.49832775919732436,"#84A3B7"],[0.50167224080267558,"#83A2B6"],[0.50501672240802675,"#82A2B6"],[0.50836120401337792,"#82A1B6"],[0.51170568561872909,"#81A0B5"],[0.51505016722408026,"#80A0B5"],[0.51839464882943143,"#809FB4"],[0.52173913043478259,"#7F9FB4"],[0.52508361204013376,"#7E9EB3"],[0.52842809364548493,"#7E9EB3"],[0.5317725752508361,"#7D9DB3"],[0.53511705685618727,"#7C9DB2"],[0.53846153846153844,"#7C9CB2"],[0.5418060200668896,"#7B9CB1"],[0.54515050167224077,"#7A9BB1"],[0.54849498327759194,"#799BB0"],[0.55183946488294311,"#799AB0"],[0.55518394648829428,"#789AB0"],[0.55852842809364545,"#7799AF"],[0.56187290969899673,"#7799AF"],[0.56521739130434778,"#7698AE"],[0.56856187290969895,"#7598AE"],[0.57190635451505012,"#7597AD"],[0.57525083612040129,"#7496AD"],[0.57859531772575257,"#7396AD"],[0.58193979933110362,"#7395AC"],[0.58528428093645479,"#7295AC"],[0.58862876254180596,"#7194AB"],[0.59197324414715713,"#7194AB"],[0.59531772575250841,"#7093AA"],[0.59866220735785947,"#6F93AA"],[0.60200668896321063,"#6F92AA"],[0.6053511705685618,"#6E92A9"],[0.60869565217391308,"#6D91A9"],[0.61204013377926425,"#6C91A8"],[0.61538461538461531,"#6C90A8"],[0.61872909698996648,"#6B90A7"],[0.62207357859531764,"#6A8FA7"],[0.62541806020066892,"#6A8FA7"],[0.62876254180602009,"#698EA6"],[0.63210702341137115,"#688EA6"],[0.63545150501672232,"#688DA5"],[0.6387959866220736,"#678DA5"],[0.64214046822742477,"#668CA4"],[0.64548494983277593,"#668CA4"],[0.64882943143812699,"#658BA4"],[0.65217391304347816,"#648BA3"],[0.65551839464882944,"#648AA3"],[0.65886287625418061,"#638AA2"],[0.66220735785953178,"#6289A2"],[0.66555183946488283,"#6188A1"],[0.66889632107023411,"#6188A1"],[0.67224080267558528,"#6087A1"],[0.67558528428093645,"#5F87A0"],[0.67892976588628762,"#5F86A0"],[0.68227424749163867,"#5E869F"],[0.68561872909698995,"#5D859F"],[0.68896321070234112,"#5D859F"],[0.69230769230769229,"#5C849E"],[0.69565217391304335,"#5B849E"],[0.69899665551839452,"#5A839D"],[0.7023411371237458,"#5A839D"],[0.70568561872909685,"#59829C"],[0.70903010033444813,"#58829C"],[0.71237458193979919,"#58819C"],[0.71571906354515036,"#57819B"],[0.71906354515050164,"#56809B"],[0.72240802675585269,"#56809A"],[0.72575250836120397,"#557F9A"],[0.72909698996655514,"#547F99"],[0.7324414715719062,"#537E99"],[0.73578595317725748,"#537E99"],[0.73913043478260854,"#527D98"],[0.74247491638795982,"#517D98"],[0.74581939799331098,"#517C97"],[0.74916387959866204,"#507C97"],[0.75250836120401332,"#4F7B97"],[0.75585284280936438,"#4E7B96"],[0.75919732441471566,"#4E7A96"],[0.76254180602006683,"#4D7A95"],[0.76588628762541788,"#4C7995"],[0.76923076923076916,"#4B7994"],[0.77257525083612022,"#4B7894"],[0.7759197324414715,"#4A7894"],[0.77926421404682267,"#497793"],[0.78260869565217372,"#497793"],[0.785953177257525,"#487692"],[0.78929765886287617,"#477692"],[0.79264214046822745,"#467592"],[0.79598662207357851,"#467591"],[0.79933110367892957,"#457491"],[0.80267558528428085,"#447490"],[0.80602006688963201,"#437390"],[0.80936454849498329,"#43738F"],[0.81270903010033435,"#42728F"],[0.81605351170568541,"#41728F"],[0.81939799331103669,"#40718E"],[0.82274247491638786,"#40718E"],[0.82608695652173914,"#3F708D"],[0.82943143812709019,"#3E708D"],[0.83277591973244125,"#3D6F8D"],[0.83612040133779253,"#3C6F8C"],[0.8394648829431437,"#3C6E8C"],[0.84280936454849498,"#3B6E8B"],[0.84615384615384603,"#3A6D8B"],[0.84949832775919709,"#396D8A"],[0.85284280936454848,"#386C8A"],[0.85618729096989954,"#386C8A"],[0.85953177257525082,"#376B89"],[0.86287625418060188,"#366B89"],[0.86622073578595316,"#356A88"],[0.86956521739130432,"#346A88"],[0.8729096989966556,"#346988"],[0.87625418060200666,"#336987"],[0.87959866220735772,"#326887"],[0.882943143812709,"#316886"],[0.88628762541806017,"#306786"],[0.88963210702341144,"#2F6785"],[0.8929765886287625,"#2E6685"],[0.89632107023411356,"#2E6685"],[0.89966555183946484,"#2D6584"],[0.90301003344481601,"#2C6584"],[0.90635451505016729,"#2B6483"],[0.90969899665551834,"#2A6483"],[0.91304347826086951,"#296383"],[0.91638795986622079,"#286382"],[0.91973244147157185,"#276382"],[0.92307692307692313,"#266281"],[0.92642140468227419,"#256281"],[0.92976588628762535,"#246181"],[0.93311036789297663,"#236180"],[0.93645484949832769,"#226080"],[0.93979933110367897,"#21607F"],[0.94314381270903003,"#205F7F"],[0.9464882943143812,"#1F5F7F"],[0.94983277591973247,"#1E5E7E"],[0.95317725752508353,"#1D5E7E"],[0.95652173913043481,"#1C5D7D"],[0.95986622073578587,"#1A5D7D"],[0.96321070234113704,"#195C7C"],[0.96655518394648832,"#185C7C"],[0.96989966555183937,"#175B7C"],[0.97324414715719065,"#155B7B"],[0.97658862876254182,"#145A7B"],[0.97993311036789288,"#125A7A"],[0.98327759197324416,"#11597A"],[0.98662207357859522,"#0F597A"],[0.98996655518394649,"#0D5879"],[0.99331103678929766,"#0B5879"],[0.99665551839464872,"#095778"],[1,"#075778"]],"colorbar":{"bgcolor":null,"bordercolor":null,"borderwidth":0,"thickness":23.039999999999996,"title":"Average Requests","titlefont":{"color":"rgba(0,0,0,1)","family":"","size":14.611872146118724},"tickmode":"array","ticktext":["100","200","300","400","500","600"],"tickvals":[0.0029062037152192818,0.16968027933866231,0.3364543549621053,0.50322843058554834,0.67000250620899138,0.83677658183243442],"tickfont":{"color":"rgba(0,0,0,1)","family":"","size":11.68949771689498},"ticklen":2,"len":0.5}},"xaxis":"x","yaxis":"y","frame":null}],"layout":{"margin":{"t":40.840182648401829,"r":7.3059360730593621,"b":37.260273972602747,"l":43.105022831050235},"paper_bgcolor":"rgba(255,255,255,1)","font":{"color":"rgba(0,0,0,1)","family":"","size":14.611872146118724},"title":{"text":"Weekly and Hourly Patterns of NYC 311 Requests","font":{"color":"rgba(0,0,0,1)","family":"","size":17.534246575342465},"x":0,"xref":"paper"},"xaxis":{"domain":[0,1],"automargin":true,"type":"linear","autorange":false,"range":[-1.7000000000000002,24.699999999999999],"tickmode":"array","ticktext":["0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23"],"tickvals":[0,1,2,3,4,4.9999999999999991,6,6.9999999999999991,7.9999999999999991,9,10,11,12,12.999999999999996,14,15,16,17,18,19,20,21,22,23],"categoryorder":"array","categoryarray":["0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23"],"nticks":null,"ticks":"","tickcolor":null,"ticklen":3.6529680365296811,"tickwidth":0,"showticklabels":true,"tickfont":{"color":"rgba(77,77,77,1)","family":"","size":11.68949771689498},"tickangle":-0,"showline":false,"linecolor":null,"linewidth":0,"showgrid":true,"gridcolor":"rgba(235,235,235,1)","gridwidth":0.66417600664176002,"zeroline":false,"anchor":"y","title":{"text":"Hour of the Day (New York Local Time)","font":{"color":"rgba(0,0,0,1)","family":"","size":14.611872146118724}},"hoverformat":".2f"},"yaxis":{"domain":[0,1],"automargin":true,"type":"linear","autorange":false,"range":[0.40000000000000002,7.5999999999999996],"tickmode":"array","ticktext":["Sun","Sat","Fri","Thu","Wed","Tue","Mon"],"tickvals":[1,2,3,4.0000000000000009,5,6,7],"categoryorder":"array","categoryarray":["Sun","Sat","Fri","Thu","Wed","Tue","Mon"],"nticks":null,"ticks":"","tickcolor":null,"ticklen":3.6529680365296811,"tickwidth":0,"showticklabels":true,"tickfont":{"color":"rgba(77,77,77,1)","family":"","size":11.68949771689498},"tickangle":-0,"showline":false,"linecolor":null,"linewidth":0,"showgrid":true,"gridcolor":"rgba(235,235,235,1)","gridwidth":0.66417600664176002,"zeroline":false,"anchor":"x","title":{"text":"Day of the Week","font":{"color":"rgba(0,0,0,1)","family":"","size":14.611872146118724}},"hoverformat":".2f"},"shapes":[],"showlegend":false,"legend":{"bgcolor":null,"bordercolor":null,"borderwidth":0,"font":{"color":"rgba(0,0,0,1)","family":"","size":11.68949771689498},"title":{"text":"Average Requests","font":{"color":"rgba(0,0,0,1)","family":"","size":14.611872146118724}}},"hovermode":"closest","barmode":"relative"},"config":{"doubleClick":"reset","modeBarButtonsToAdd":["hoverclosest","hovercompare"],"showSendToCloud":false},"source":"A","attrs":{"7e5427217092":{"x":{},"y":{},"fill":{},"type":"heatmap"}},"cur_data":"7e5427217092","visdat":{"7e5427217092":["function (y) ","x"]},"highlight":{"on":"plotly_click","persistent":false,"dynamic":false,"selectize":false,"opacityDim":0.20000000000000001,"selected":{"opacity":1},"debounce":0},"shinyEvents":["plotly_hover","plotly_click","plotly_selected","plotly_relayout","plotly_brushed","plotly_brushing","plotly_clickannotation","plotly_doubleclick","plotly_deselect","plotly_afterplot","plotly_sunburstclick"],"base_url":"https://plot.ly"},"evals":[],"jsHooks":[]}</script>
+<p>The heatmap shows that weekday mornings, particularly from 9 to 11
+a.m., tend to have higher request volumes. Tuesday at 9 a.m. had the
+highest average of about 697 requests, while Thursday at 3 a.m. had the
+lowest average of about 99 requests.</p>
+<p>An interesting pattern appears during weekend nights. Although
+weekends generally have fewer daily requests, Saturday at 10 p.m.
+averaged about 643 requests, and Sunday at midnight averaged about
+566.</p>
+<p>Looking at the day of the week and hour together helps us identify
+patterns that are less obvious in the separate weekly and hourly
+plots.</p>
+</div>
+<div id="limitations" class="section level1">
+<h1>Limitations</h1>
+<p>There are a few limitations to our analysis. Since the dataset ends
+on November 9, 2026, we compare January through October across the three
+years and use only complete months in the other temporal analyses.</p>
+<p>We also excluded 1457 requests with missing creation timestamps from
+the hourly analysis and the interactive heatmap.</p>
+<p>Another limitation is that 311 records reflect reported problems
+rather than all problems occurring in New York City. Reporting habits
+and differences in complaint types may affect the patterns we
+observe.</p>
+<p>Finally, our analysis focuses on request volume, not how quickly
+requests are resolved. An increase in requests does not necessarily
+indicate poorer service efficiency. Closure times are examined
+separately in the next part of the project.</p>
+</div>
+
+<footer class="editorial-footer"><div class="footer-inner"><div><a class="footer-brand" href="index.html">NYC / 311</a><p>Columbia University · P8105 Data Science I<br>Fall 2026 · Student research project</p></div><div class="footer-links"><a href="data_sources.html">Data &amp; methods</a><a href="proposal.html">Research proposal</a><a href="https://github.com/YijiaWang-1/final_project">GitHub repository</a><a href="index.html#team">Research team</a></div></div><div class="footer-bottom">Not an official NYC government website. &nbsp; · &nbsp; Study snapshot: Jan 2024–Nov 9, 2026.</div></footer>
+<script src="site-ui.js"></script>
+
+
+</div>
+</div>
+
+</div>
+
+<script>
+
+// add bootstrap table styles to pandoc tables
+function bootstrapStylePandocTables() {
+  $('tr.odd').parent('tbody').parent('table').addClass('table table-condensed');
+}
+$(document).ready(function () {
+  bootstrapStylePandocTables();
+});
+
+
+</script>
+
+<!-- tabsets -->
+
+<script>
+$(document).ready(function () {
+  window.buildTabsets("TOC");
+});
+
+$(document).ready(function () {
+  $('.tabset-dropdown > .nav-tabs > li').click(function () {
+    $(this).parent().toggleClass('nav-tabs-open');
+  });
+});
+</script>
+
+<!-- code folding -->
+
+<script>
+$(document).ready(function ()  {
+
+    // temporarily add toc-ignore selector to headers for the consistency with Pandoc
+    $('.unlisted.unnumbered').addClass('toc-ignore')
+
+    // move toc-ignore selectors from section div to header
+    $('div.section.toc-ignore')
+        .removeClass('toc-ignore')
+        .children('h1,h2,h3,h4,h5').addClass('toc-ignore');
+
+    // establish options
+    var options = {
+      selectors: "h1,h2",
+      theme: "bootstrap3",
+      context: '.toc-content',
+      hashGenerator: function (text) {
+        return text.replace(/[.\\/?&!#<>]/g, '').replace(/\s/g, '_');
+      },
+      ignoreSelector: ".toc-ignore",
+      scrollTo: 0
+    };
+    options.showAndHide = false;
+    options.smoothScroll = true;
+
+    // tocify
+    var toc = $("#TOC").tocify(options).data("toc-tocify");
+});
+</script>
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

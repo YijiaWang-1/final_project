@@ -11,12 +11,12 @@
 
 
 
-<title>Everyday Concerns in New York City: Exploring NYC 311 Service Requests</title>
+<title>Research Proposal</title>
 
 <script src="site_libs/header-attrs-2.32/header-attrs.js"></script>
 <script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<link href="site_libs/bootstrap-3.3.5/css/flatly.min.css" rel="stylesheet" />
+<link href="site_libs/bootstrap-3.3.5/css/bootstrap.min.css" rel="stylesheet" />
 <script src="site_libs/bootstrap-3.3.5/js/bootstrap.min.js"></script>
 <script src="site_libs/bootstrap-3.3.5/shim/html5shiv.min.js"></script>
 <script src="site_libs/bootstrap-3.3.5/shim/respond.min.js"></script>
@@ -29,11 +29,12 @@
        h6 {font-size: 12px;}
        code {color: inherit; background-color: rgba(0, 0, 0, 0.04);}
        pre:not([class]) { background-color: white }</style>
+<script src="site_libs/jqueryui-1.13.2/jquery-ui.min.js"></script>
+<link href="site_libs/tocify-1.9.1/jquery.tocify.css" rel="stylesheet" />
+<script src="site_libs/tocify-1.9.1/jquery.tocify.js"></script>
 <script src="site_libs/navigation-1.1/tabsets.js"></script>
 <link href="site_libs/highlightjs-9.12.0/default.css" rel="stylesheet" />
 <script src="site_libs/highlightjs-9.12.0/highlight.js"></script>
-<link href="site_libs/font-awesome-6.5.2/css/all.min.css" rel="stylesheet" />
-<link href="site_libs/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet" />
 
 <style type="text/css">
   code{white-space: pre-wrap;}
@@ -60,6 +61,7 @@ if (window.hljs) {
 
 
 
+<link rel="stylesheet" href="styles.css" type="text/css" />
 
 
 
@@ -221,6 +223,75 @@ $(document).ready(function () {
 
 
 
+<style type="text/css">
+
+#TOC {
+  margin: 25px 0px 20px 0px;
+}
+@media (max-width: 768px) {
+#TOC {
+  position: relative;
+  width: 100%;
+}
+}
+
+@media print {
+.toc-content {
+  /* see https://github.com/w3c/csswg-drafts/issues/4434 */
+  float: right;
+}
+}
+
+.toc-content {
+  padding-left: 30px;
+  padding-right: 40px;
+}
+
+div.main-container {
+  max-width: 1200px;
+}
+
+div.tocify {
+  width: 20%;
+  max-width: 260px;
+  max-height: 85%;
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+  div.tocify {
+    width: 25%;
+  }
+}
+
+@media (max-width: 767px) {
+  div.tocify {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+.tocify ul, .tocify li {
+  line-height: 20px;
+}
+
+.tocify-subheader .tocify-item {
+  font-size: 0.90em;
+}
+
+.tocify .list-group-item {
+  border-radius: 0px;
+}
+
+.tocify-subheader {
+  display: inline;
+}
+.tocify-subheader .tocify-item {
+  font-size: 0.95em;
+}
+
+</style>
+
+
 
 </head>
 
@@ -228,6 +299,16 @@ $(document).ready(function () {
 
 
 <div class="container-fluid main-container">
+
+
+<!-- setup 3col/9col grid for toc_float and main content  -->
+<div class="row">
+<div class="col-xs-12 col-sm-4 col-md-3">
+<div id="TOC" class="tocify">
+</div>
+</div>
+
+<div class="toc-content col-xs-12 col-sm-8 col-md-9">
 
 
 
@@ -240,24 +321,62 @@ $(document).ready(function () {
         <span class="icon-bar"></span>
         <span class="icon-bar"></span>
       </button>
-      <a class="navbar-brand" href="index.html">NYC 311 Explorer</a>
+      <a class="navbar-brand" href="index.html">NYC / 311</a>
     </div>
     <div id="navbar" class="navbar-collapse collapse">
       <ul class="nav navbar-nav">
         <li>
   <a href="index.html">Home</a>
 </li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Explore
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="spatial_analysis.html">Spatial Patterns</a>
+    </li>
+    <li>
+      <a href="temporal_analysis.html">Temporal Patterns</a>
+    </li>
+    <li>
+      <a href="spatial_analysis.html#complaint-type-analysis">Complaint Profiles</a>
+    </li>
+    <li>
+      <a href="spatial_analysis.html#service-request-closure-analysis">Closure Time</a>
+    </li>
+    <li>
+      <a href="regression_analysis.html">Service Responsiveness</a>
+    </li>
+  </ul>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Data
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="data_sources.html">Data &amp; Methods</a>
+    </li>
+    <li>
+      <a href="proposal.html">Research Proposal</a>
+    </li>
+    <li>
+      <a href="https://github.com/YijiaWang-1/final_project#readme">Reproducibility</a>
+    </li>
+  </ul>
+</li>
 <li>
-  <a href="proposal.html">Proposal</a>
+  <a href="report.html">Report</a>
 </li>
       </ul>
       <ul class="nav navbar-nav navbar-right">
         <li>
-  <a href="https://github.com/YijiaWang-1/final_project">
-    <span class="fa fa-github"></span>
-     
-    GitHub
-  </a>
+  <a href="https://github.com/YijiaWang-1/final_project">GitHub</a>
 </li>
       </ul>
     </div><!--/.nav-collapse -->
@@ -268,27 +387,24 @@ $(document).ready(function () {
 
 
 
-<h1 class="title toc-ignore">Everyday Concerns in New York City:
-Exploring NYC 311 Service Requests</h1>
+<h1 class="title toc-ignore">Research Proposal</h1>
+<h3 class="subtitle">Everyday Concerns in New York City: Exploring NYC
+311 Service Requests</h3>
 
 </div>
 
 
-<div id="team-members" class="section level2">
-<h2>Team members</h2>
-<p>Shwai Wang (sw4257), Yuxuan Wang (yw4854), Ziyang Tian (zt2426),
-Haoyuan Dou (hd2651), and Yijia Wang (yw4886).</p>
-</div>
 <div id="motivation" class="section level2">
 <h2>Motivation</h2>
 <p><a href="https://portal.311.nyc.gov/about-nyc-311/">NYC 311</a>
 allows residents to report non-emergency concerns, such as noise,
 housing conditions, and sanitation issues. These requests are closely
-connected to everyday life. We aim to examine how the types and volume
-of requests, as well as the time taken to close them, vary across New
-York City’s five boroughs and over time. We will interpret these
-differences cautiously because request types and residents’ reporting
-behavior may also vary by borough.</p>
+connected to everyday life.</p>
+<p>We aim to examine how the types and volume of requests, as well as
+the time taken to close them, vary across New York City’s five boroughs
+and over time. We will interpret these differences cautiously because
+request types and residents’ reporting behavior may also vary by
+borough.</p>
 </div>
 <div id="anticipated-data-sources" class="section level2">
 <h2>Anticipated data sources</h2>
@@ -335,8 +451,12 @@ and finalize the submission.</li>
 </ul>
 </div>
 
+<footer class="editorial-footer"><div class="footer-inner"><div><a class="footer-brand" href="index.html">NYC / 311</a><p>Columbia University · P8105 Data Science I<br>Fall 2026 · Student research project</p></div><div class="footer-links"><a href="data_sources.html">Data &amp; methods</a><a href="proposal.html">Research proposal</a><a href="https://github.com/YijiaWang-1/final_project">GitHub repository</a><a href="index.html#team">Research team</a></div></div><div class="footer-bottom">Not an official NYC government website. &nbsp; · &nbsp; Study snapshot: Jan 2024–Nov 9, 2026.</div></footer>
+<script src="site-ui.js"></script>
 
 
+</div>
+</div>
 
 </div>
 
@@ -369,6 +489,35 @@ $(document).ready(function () {
 
 <!-- code folding -->
 
+<script>
+$(document).ready(function ()  {
+
+    // temporarily add toc-ignore selector to headers for the consistency with Pandoc
+    $('.unlisted.unnumbered').addClass('toc-ignore')
+
+    // move toc-ignore selectors from section div to header
+    $('div.section.toc-ignore')
+        .removeClass('toc-ignore')
+        .children('h1,h2,h3,h4,h5').addClass('toc-ignore');
+
+    // establish options
+    var options = {
+      selectors: "h1,h2",
+      theme: "bootstrap3",
+      context: '.toc-content',
+      hashGenerator: function (text) {
+        return text.replace(/[.\\/?&!#<>]/g, '').replace(/\s/g, '_');
+      },
+      ignoreSelector: ".toc-ignore",
+      scrollTo: 0
+    };
+    options.showAndHide = false;
+    options.smoothScroll = true;
+
+    // tocify
+    var toc = $("#TOC").tocify(options).data("toc-tocify");
+});
+</script>
 
 <!-- dynamically load mathjax for compatibility with self-contained -->
 <script>

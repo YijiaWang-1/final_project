@@ -2,3 +2,11 @@
 .Rhistory
 .RData
 .Ruserdata
+/data/requests_clean.rds
+.DS_Store
+.RData
+.RDataTmp*
+.Rhistory
+.Rproj.user/
+P815_final_data/
+data/*.rds

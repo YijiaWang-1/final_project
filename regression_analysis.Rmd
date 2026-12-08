@@ -1,0 +1,623 @@
+---
+title: "Modeling Service Responsiveness"
+author: "Yijia Wang (yw4886)"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = TRUE, message = FALSE)
+
+library(tidyverse)
+library(lubridate)
+library(scales)
+```
+
+# 1 Introduction
+
+Research question: after adjusting for complaint group, year, month, and weekday, do NYC's five boroughs still differ in the probability that a 311 request is closed within 24 hours?
+
+The 24-hour threshold is a project-defined analytic cutoff, not an official NYC 311 service standard.
+
+# 2 Data Preparation
+
+```{r}
+raw = readRDS("data/requests_clean.rds")
+
+sort(unique(raw$source_file))
+table(raw$status, useNA = "always")
+
+snapshot_lookup = tibble(
+  source_file = sort(unique(raw$source_file)),
+  snapshot_date = as.POSIXct(
+    "2026-11-10 00:00:00",
+    tz = "America/New_York"
+  )
+)
+
+open_statuses = c(
+  "Assigned",
+  "In Progress",
+  "Open",
+  "Pending",
+  "Started"
+)
+
+if (nrow(snapshot_lookup) == 0L ||
+    any(is.na(snapshot_lookup$snapshot_date)) ||
+    anyDuplicated(snapshot_lookup$source_file) > 0L ||
+    !all(unique(raw$source_file) %in% snapshot_lookup$source_file)) {
+  stop(
+    "snapshot_lookup must contain one verified timestamp for every source_file. ",
+    "Confirm actual download timestamps with the team member who pulled the data ",
+    "before running the model."
+  )
+}
+
+if (length(open_statuses) == 0L ||
+    anyNA(open_statuses) ||
+    "Closed" %in% open_statuses ||
+    !all(open_statuses %in% raw$status)) {
+  stop("Set open_statuses to the verified still-open status categories.")
+}
+
+# Sanity check on duplicate IDs
+message("Duplicated unique_key rows in raw: ", sum(duplicated(raw$unique_key)))
+
+analysis_raw = raw |>
+  left_join(snapshot_lookup, by = "source_file") |>
+  mutate(borough = str_to_title(str_trim(borough))) |>
+  transmute(
+    request_id                = unique_key,
+    source_file               = source_file,
+    created_date              = created_date,
+    closed_date               = closed_date,
+    snapshot_date             = snapshot_date,
+    borough                   = borough,
+    request_group             = request_group,
+    status                    = status,
+    is_closed                 = is_closed,
+    closure_hours_valid       = closure_hours_valid,
+    closed_date_parse_failed  = closed_date_parse_failed,
+    closed_date_ambiguous     = closed_date_ambiguous,
+    negative_closure          = negative_closure,
+    created_date_parse_failed = created_date_parse_failed,
+    created_date_ambiguous    = created_date_ambiguous,
+    existing_weekday          = weekday
+  ) |>
+  filter(!is.na(request_id), str_trim(as.character(request_id)) != "")
+
+if (anyDuplicated(analysis_raw$request_id) > 0L) {
+  analysis_raw = analysis_raw |>
+    distinct() |>
+    arrange(request_id, desc(snapshot_date))
+  if (anyDuplicated(analysis_raw[c("request_id", "snapshot_date")]) > 0L) {
+    stop("Conflicting duplicate request snapshots: inspect before modeling.")
+  }
+  analysis_raw = analysis_raw |>
+    distinct(request_id, .keep_all = TRUE)
+}
+```
+
+# 3 Outcome Definition
+
+```{r}
+analysis_flagged = analysis_raw |>
+  mutate(
+    closure_hours  = closure_hours_valid,
+    observed_hours = as.numeric(difftime(snapshot_date, created_date, units = "hours")),
+    closed_within_24h = case_when(
+      is.na(created_date) |
+        coalesce(created_date_parse_failed, TRUE) |
+        coalesce(created_date_ambiguous, TRUE)                            ~ NA_integer_,
+      coalesce(closed_date_parse_failed, TRUE) |
+        coalesce(closed_date_ambiguous, TRUE) |
+        coalesce(negative_closure, TRUE)                                  ~ NA_integer_,
+      is.na(observed_hours) | observed_hours < 24               ~ NA_integer_,
+      !is.na(closed_date) & closed_date > snapshot_date           ~ NA_integer_,
+      !is.na(closed_date) & (is.na(closure_hours) | closure_hours < 0) ~ NA_integer_,
+      is.na(is_closed)                                           ~ NA_integer_,
+      is_closed & is.na(closed_date)                             ~ NA_integer_,
+      !is_closed & !is.na(closed_date)                           ~ NA_integer_,
+      is_closed & !is.na(closure_hours) & closure_hours <= 24     ~ 1L,
+      is_closed & !is.na(closure_hours) & closure_hours > 24      ~ 0L,
+      !is_closed & status %in% open_statuses & is.na(closed_date) ~ 0L,
+
+      TRUE                                                        ~ NA_integer_
+    )
+  )
+```
+
+Rules:
+
+- Closed in 2h or 24h -> `closed_within_24h = 1`
+- Closed in 36h or 100h -> `closed_within_24h = 0`
+- Still open after at least 24h of observation -> `closed_within_24h = 0`
+- Closed but closure time missing -> excluded
+- Unparseable / ambiguous / negative closure time -> excluded
+- Observed less than 24h -> excluded (uniform observation window)
+- Unknown or inconsistent status, or closure after the snapshot -> excluded
+- Non-closed statuses are included only if verified as still open.
+
+# 4 Analysis Eligibility
+
+```{r}
+analysis_eligible = analysis_flagged |>
+  filter(
+    !is.na(request_id),
+    !is.na(created_date),
+    borough %in% c("Queens", "Brooklyn", "Manhattan", "Staten Island", "Bronx"),
+    !is.na(request_group),
+    str_trim(as.character(request_group)) != "",
+    existing_weekday %in% 1:7,
+    !is.na(closed_within_24h),
+    !is.na(observed_hours),
+    observed_hours >= 24,           # uniform observation window
+    month(created_date) %in% 1:10,  # Jan-Oct only
+    year(created_date)  %in% 2024:2026,
+    as.Date(created_date, tz = "America/New_York") <= as.Date("2026-11-09")
+  )
+
+sample_flow = tibble(
+  stage = c(
+    "Cleaned dataset (raw)",
+    "Valid IDs, latest unique snapshot",
+    "Determinable 24h outcome",
+    "Jan-Oct 2024-2026",
+    "Final eligible (valid covariates)"
+  ),
+  n = c(
+    nrow(raw),
+    nrow(analysis_raw),
+    sum(!is.na(analysis_flagged$closed_within_24h)),
+    sum(!is.na(analysis_flagged$closed_within_24h) &
+        !is.na(analysis_flagged$observed_hours) &
+        analysis_flagged$observed_hours >= 24 &
+        month(analysis_flagged$created_date) %in% 1:10 &
+        year(analysis_flagged$created_date)  %in% 2024:2026, na.rm = TRUE),
+    nrow(analysis_eligible)
+  )
+)
+
+sample_flow |> knitr::kable(caption = "Analysis sample flow")
+```
+
+# 5 Descriptive Analysis
+
+```{r}
+borough_levels = c("Queens", "Brooklyn", "Manhattan", "Staten Island", "Bronx")
+
+ref_group = "Parking & Transportation"
+stopifnot(ref_group %in% unique(as.character(analysis_eligible$request_group)))
+request_group_levels = c(
+  ref_group,
+  sort(setdiff(unique(as.character(analysis_eligible$request_group)), ref_group))
+)
+
+year_levels    = c("2024", "2025", "2026")
+month_labels   = c("Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct")
+weekday_labels = c("Mon","Tue","Wed","Thu","Fri","Sat","Sun")
+
+analysis_model_base = analysis_eligible |>
+  mutate(
+    borough       = factor(borough,       levels = borough_levels),
+    request_group = factor(request_group, levels = request_group_levels),
+    year          = factor(as.character(year(created_date)), levels = year_levels),
+    month         = factor(month_labels[month(created_date)], levels = month_labels),
+    weekday       = factor(weekday_labels[existing_weekday],  levels = weekday_labels)
+  )
+
+# Post-factor conversion checks
+colSums(is.na(analysis_model_base))
+table(analysis_model_base$borough,        useNA = "always")
+table(analysis_model_base$request_group,  useNA = "always")
+table(analysis_model_base$year,           useNA = "always")
+table(analysis_model_base$month,          useNA = "always")
+table(analysis_model_base$weekday,        useNA = "always")
+
+# Stop rather than letting different models silently omit different rows.
+stopifnot(
+  nrow(analysis_model_base) > 0L,
+  all(complete.cases(analysis_model_base[c(
+    "borough", "request_group", "year", "month", "weekday", "closed_within_24h"
+  )])),
+  all(borough_levels %in% analysis_model_base$borough)
+)
+```
+
+```{r fig1, echo=FALSE, fig.width=8, fig.height=5}
+desc_borough = analysis_model_base |>
+  group_by(borough) |>
+  summarise(
+    n       = n(),
+    success = sum(closed_within_24h == 1L),
+    rate    = mean(closed_within_24h == 1L),
+    .groups = "drop"
+  )
+
+fig1 = desc_borough |>
+  ggplot(aes(x = fct_reorder(borough, rate), y = rate)) +
+  geom_col(fill = "#205A70", width = 0.7) +
+  geom_text(aes(label = percent(rate, accuracy = 1)), hjust = -0.1, size = 3.5) +
+  coord_flip() +
+  scale_y_continuous(labels = percent_format(accuracy = 1), limits = c(0, 1)) +
+  labs(
+    x     = NULL,
+    y     = "Share closed within 24 hours",
+    title = "Observed closure within 24 hours by borough"
+  ) +
+  theme_minimal(base_size = 12)
+
+fig1
+```
+
+```{r fig1b, echo=FALSE, fig.width=10, fig.height=6}
+comp_data = analysis_model_base |>
+  count(borough, request_group) |>
+  group_by(borough) |>
+  mutate(share = n / sum(n)) |>
+  ungroup()
+
+fig1b = comp_data |>
+  ggplot(aes(x = borough, y = share, fill = request_group)) +
+  geom_col(width = 0.75) +
+  scale_y_continuous(labels = percent_format(accuracy = 1)) +
+  labs(
+    x     = NULL,
+    y     = "Share of requests",
+    fill  = NULL,
+    title = "Complaint composition across boroughs"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "bottom")
+
+fig1b
+```
+
+```{r}
+heat_data = analysis_model_base |>
+  group_by(borough, request_group) |>
+  summarise(
+    n    = n(),
+    rate = mean(closed_within_24h == 1L),
+    .groups = "drop"
+  )
+
+fig1c = heat_data |>
+  ggplot(aes(x = request_group, y = borough, fill = rate)) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = percent(rate, accuracy = 1)), size = 2.8) +
+  scale_fill_gradient(low = "#F2E9DE", high = "#205A70", limits = c(0, 1),
+                      labels = percent_format(accuracy = 1),
+                      name   = "24h closure") +
+  labs(
+    x     = NULL,
+    y     = NULL,
+    title = "24-hour closure rates by borough and request group"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(axis.text.x = element_text(angle = 35, hjust = 1))
+
+fig1c
+```
+
+# 6 Data Aggregation
+
+```{r}
+model_data = analysis_model_base |>
+  group_by(borough, request_group, year, month, weekday) |>
+  summarise(
+    success = sum(closed_within_24h == 1L),
+    failure = sum(closed_within_24h == 0L),
+    n       = n(),
+    .groups = "drop"
+  ) |>
+  mutate(
+    borough       = factor(borough,       levels = borough_levels),
+    request_group = factor(request_group, levels = request_group_levels),
+    year          = factor(year,          levels = year_levels),
+    month         = factor(month,         levels = month_labels),
+    weekday       = factor(weekday,       levels = weekday_labels)
+  )
+
+model_data
+
+# Sanity checks
+sum(model_data$n)
+sum(model_data$success)
+sum(model_data$failure)
+all(model_data$success + model_data$failure == model_data$n)
+identical(as.integer(sum(model_data$n)), nrow(analysis_model_base))
+stopifnot(
+  all(model_data$success + model_data$failure == model_data$n),
+  sum(model_data$n) == nrow(analysis_model_base)
+)
+```
+
+Maximum number of covariate combinations:
+
+\[
+5 \times 8 \times 3 \times 10 \times 7 = 8400
+\]
+
+# 7 Logistic Regression
+
+```{r}
+model1 = glm(
+  cbind(success, failure) ~ borough,
+  family = binomial(),
+  data   = model_data
+)
+
+model2 = glm(
+  cbind(success, failure) ~ borough + request_group,
+  family = binomial(),
+  data   = model_data
+)
+
+model3 = glm(
+  cbind(success, failure) ~ borough + request_group + year + month + weekday,
+  family = binomial(),
+  data   = model_data
+)
+```
+
+Reference levels:
+
+- Borough: Queens
+- Request group: Parking & Transportation
+- Year: 2024
+- Month: January
+- Weekday: Monday
+
+# 8 Model Results
+
+```{r}
+model_labels = c(
+  "Model 1: Crude",
+  "Model 2: Complaint-adjusted",
+  "Model 3: Fully adjusted"
+)
+
+tidy_one = function(model, label) {
+  broom::tidy(model, exponentiate = TRUE, conf.int = TRUE) |>
+    mutate(model = label)
+}
+
+results_all = bind_rows(
+  tidy_one(model1, model_labels[1]),
+  tidy_one(model2, model_labels[2]),
+  tidy_one(model3, model_labels[3])
+)
+
+ref_borough = "Queens"
+
+borough_results = results_all |>
+  filter(str_starts(term, "borough")) |>
+  mutate(borough = str_remove(term, "^borough")) |>
+  select(model, borough, OR = estimate, conf.low, conf.high, p.value) |>
+  bind_rows(
+    tibble(
+      model     = model_labels,
+      borough   = ref_borough,
+      OR        = 1,
+      conf.low  = NA_real_,
+      conf.high = NA_real_,
+      p.value   = NA_real_
+    )
+  ) |>
+  mutate(
+    model        = factor(model, levels = model_labels),
+    borough      = factor(borough, levels = borough_levels),
+    is_reference = borough == ref_borough
+  )
+
+borough_results
+```
+
+```{r table1}
+fmt = function(or, lo, hi, is_ref) {
+  ifelse(is_ref, "Reference",
+         ifelse(is.na(or) | is.na(lo) | is.na(hi), "NA",
+                sprintf("%.3f (%.3f–%.3f)", or, lo, hi)))
+}
+
+table1 = borough_results |>
+  mutate(
+    model_short = recode(
+      model,
+      "Model 1: Crude"          = "Crude",
+      "Model 2: Complaint-adjusted" = "ComplaintAdj",
+      "Model 3: Fully adjusted" = "FullyAdj"
+    )
+  ) |>
+  select(borough, model_short, OR, conf.low, conf.high, is_reference) |>
+  pivot_wider(
+    names_from  = model_short,
+    values_from = c(OR, conf.low, conf.high)
+  ) |>
+  mutate(
+    `Crude`           = fmt(OR_Crude,           conf.low_Crude,           conf.high_Crude,           is_reference),
+    `Complaint-adj.`  = fmt(OR_ComplaintAdj,    conf.low_ComplaintAdj,    conf.high_ComplaintAdj,    is_reference),
+    `Fully adj.`      = fmt(OR_FullyAdj,        conf.low_FullyAdj,        conf.high_FullyAdj,        is_reference)
+  ) |>
+  transmute(
+    Borough          = borough,
+    `Crude OR`       = `Crude`,
+    `Complaint-adj.` = `Complaint-adj.`,
+    `Fully adj.`     = `Fully adj.`
+  )
+
+table1 |> knitr::kable(caption = "Borough odds ratios (95% confidence intervals)")
+```
+
+# 9 Visualization
+
+```{r fig2, fig.width=9, fig.height=5.5, fig.cap="Crude vs adjusted odds ratios for closure within 24 hours"}
+ui_colors = c(
+  "Model 1: Crude"              = "#A3ADAD",
+  "Model 2: Complaint-adjusted" = "#C29A63",
+  "Model 3: Fully adjusted"     = "#205A70"
+)
+
+fig2 = borough_results |>
+  filter(!is.na(conf.low)) |>
+  ggplot(aes(x = OR, y = fct_rev(borough), color = model)) +
+  geom_vline(xintercept = 1, linetype = "dashed", color = "grey50") +
+  geom_pointrange(
+    aes(xmin = conf.low, xmax = conf.high),
+    position = position_dodge(width = 0.55)
+  ) +
+  scale_color_manual(values = ui_colors, name = NULL) +
+  scale_x_log10(labels = label_number(accuracy = 0.1)) +
+  labs(
+    x     = "Odds ratio for closure within 24 hours (log scale)",
+    y     = NULL,
+    title = "Crude vs adjusted odds ratios"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "bottom")
+
+fig2
+```
+
+```{r fig3, fig.cap="Observed and adjusted closure probabilities"}
+obs_prob = analysis_model_base |>
+  group_by(borough) |>
+  summarise(
+    observed = mean(closed_within_24h == 1L),
+    n        = n(),
+    .groups  = "drop"
+  )
+
+covariate_data = model_data |>
+  select(request_group, year, month, weekday, n)
+
+adj_list = map_dfr(borough_levels, function(b) {
+  nd = covariate_data |>
+    mutate(borough = factor(b, levels = borough_levels))
+  nd$pred = predict(model3, newdata = nd, type = "response")
+  tibble(
+    borough  = b,
+    adjusted = weighted.mean(nd$pred, w = nd$n)
+  )
+})
+
+adj_list = adj_list |>
+  mutate(adj_diff_vs_queens = adjusted - adjusted[borough == "Queens"])
+
+prob_plot_data = obs_prob |>
+  left_join(adj_list, by = "borough") |>
+  pivot_longer(
+    cols      = c(observed, adjusted),
+    names_to  = "type",
+    values_to = "prob"
+  ) |>
+  mutate(
+    type = recode(
+      type,
+      "observed" = "Observed",
+      "adjusted" = "Adjusted (Model 3)"
+    )
+  )
+
+fig3 = prob_plot_data |>
+  ggplot(aes(x = borough, y = prob, fill = type)) +
+  geom_col(position = position_dodge(width = 0.7), width = 0.65) +
+  geom_text(
+    aes(label = percent(prob, accuracy = 1)),
+    position = position_dodge(width = 0.7),
+    vjust    = -0.3,
+    size     = 3
+  ) +
+  scale_y_continuous(labels = percent_format(accuracy = 1), limits = c(0, 1)) +
+  labs(
+    x     = NULL,
+    y     = "Probability of closure within 24 hours",
+    fill  = NULL,
+    title = "Observed and adjusted closure probabilities"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "bottom")
+
+fig3
+```
+
+```{r}
+table2 = obs_prob |>
+  left_join(adj_list, by = "borough") |>
+  mutate(
+    observed           = percent(observed, accuracy = 1),
+    adjusted           = percent(adjusted, accuracy = 1),
+    adj_diff_vs_queens = paste0(
+      ifelse(adj_diff_vs_queens >= 0, "+", ""),
+      round(adj_diff_vs_queens * 100, 1), " pp"
+    )
+  ) |>
+  transmute(
+    Borough        = borough,
+    Observed       = observed,
+    Adjusted       = adjusted,
+    `Adj. diff. vs Queens` = adj_diff_vs_queens
+  )
+
+table2 |> knitr::kable(caption = "Observed and standardized closure probabilities")
+```
+
+# 10 Model Assessment
+
+```{r}
+assessment = tibble(
+  model      = c("Model 1", "Model 2", "Model 3"),
+  converged  = c(model1$converged, model2$converged, model3$converged),
+  df_residual = c(
+    df.residual(model1),
+    df.residual(model2),
+    df.residual(model3)
+  ),
+  dispersion = c(
+    sum(residuals(model1, type = "pearson")^2) / df.residual(model1),
+    sum(residuals(model2, type = "pearson")^2) / df.residual(model2),
+    sum(residuals(model3, type = "pearson")^2) / df.residual(model3)
+  ),
+  aliased_coefficients = c(
+    sum(is.na(coef(model1))),
+    sum(is.na(coef(model2))),
+    sum(is.na(coef(model3)))
+  )
+)
+
+assessment
+
+sparse_check = model_data |>
+  summarise(
+    n_groups            = n(),
+    min_group_n         = min(n),
+    groups_n_lt_5       = sum(n < 5),
+    zero_success_groups = sum(success == 0),
+    zero_failure_groups = sum(failure == 0)
+  )
+
+sparse_check
+```
+
+```{r}
+# Sensitivity check: quasibinomial keeps the same point estimates but
+# inflates the standard errors if overdispersion is present.
+
+model3_qb = glm(
+  cbind(success, failure) ~ borough + request_group + year + month + weekday,
+  family = quasibinomial(),
+  data   = model_data
+)
+
+comparison_qb = bind_rows(
+  broom::tidy(model3,    exponentiate = TRUE, conf.int = TRUE) |>
+    mutate(family = "binomial"),
+  broom::tidy(model3_qb, exponentiate = TRUE, conf.int = TRUE) |>
+    mutate(family = "quasibinomial")
+) |>
+  filter(str_starts(term, "borough")) |>
+  select(family, term, OR = estimate, conf.low, conf.high)
+
+comparison_qb
+```

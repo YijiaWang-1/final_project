@@ -1,16 +1,47 @@
 name: "nyc-311-project"
 output_dir: "."
 navbar:
-  title: "NYC 311 Explorer"
+  title: "NYC / 311"
   left:
     - text: "Home"
-      href: index.html
-    - text: "Proposal"
-      href: proposal.html
+      href: "index.html"
+    - text: "Explore"
+      menu:
+        - text: "Spatial Patterns"
+          href: "spatial_analysis.html"
+        - text: "Temporal Patterns"
+          href: "temporal_analysis.html"
+        - text: "Complaint Profiles"
+          href: "spatial_analysis.html#complaint-type-analysis"
+        - text: "Closure Time"
+          href: "spatial_analysis.html#service-request-closure-analysis"
+        - text: "Service Responsiveness"
+          href: "regression_analysis.html"
+    - text: "Data"
+      menu:
+        - text: "Data & Methods"
+          href: "data_sources.html"
+        - text: "Research Proposal"
+          href: "proposal.html"
+        - text: "Reproducibility"
+          href: "https://github.com/YijiaWang-1/final_project#readme"
+    - text: "Report"
+      href: "report.html"
   right:
     - text: "GitHub"
-      icon: fa-github
-      href: https://github.com/YijiaWang-1/final_project
+      href: "https://github.com/YijiaWang-1/final_project"
+exclude:
+  - "P8105_fianl_data"
+  - "data"
+  - "data_cleaning.Rmd"
 output:
   html_document:
-    theme: flatly
+    toc: true
+    toc_depth: 2
+    toc_float:
+      collapsed: false
+      smooth_scroll: true
+    self_contained: false
+    css: "styles.css"
+    includes:
+      after_body: "_site-footer.html"
