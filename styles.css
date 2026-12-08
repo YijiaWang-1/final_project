@@ -32,3 +32,47 @@ a{color:var(--blue);text-underline-offset:4px}a:hover{color:#03405b}a:focus-visi
 .editorial-analysis h3.figure-number {
   display: none;
 }
+.question-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.question-card {
+  display: flex;
+  flex-direction: column;
+  padding: 26px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none !important;
+}
+
+.question-card:hover {
+  background: #eaf2f3;
+  color: var(--blue);
+}
+
+.question-card strong {
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+
+.question-card p {
+  flex: 1;
+  margin: 14px 0 20px;
+  color: var(--muted);
+}
+
+.question-card span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--blue);
+}
+
+@media (max-width: 767px) {
+  .question-grid {
+    grid-template-columns: 1fr;
+  }
+}
