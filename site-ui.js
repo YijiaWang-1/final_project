@@ -82,10 +82,58 @@
     scheduleTocUpdate();
   }
 
+  function refineReportToc() {
+    var toc = document.getElementById('TOC');
+    if (!toc) return;
+
+    var labels = {
+      'Initial Questions and Evolution': 'Research Questions',
+      'Import, cleaning, and quality control': 'Cleaning & checks',
+      'Analysis-specific populations': 'Analysis samples',
+      '1. Spatial distribution: boroughs and ZIP codes': '1. Boroughs & ZIP codes',
+      '2. Annual and monthly temporal patterns': '2. Annual & monthly trends',
+      '3. Weekly and hourly rhythms': '3. Weekly & hourly patterns',
+      '4. Complaint composition and category-specific trends': '4. Complaint mix & trends',
+      '5. Service request closure time': '5. Closure times',
+      'Additional Analysis: Modeling Service Responsiveness': 'Service Responsiveness',
+      'Research question and outcome': 'Question & outcome',
+      'Standardized closure probabilities': 'Standardized probabilities',
+      'Model assessment and sensitivity analysis': 'Model checks',
+      'Reproducibility and Project Materials': 'Reproducibility'
+    };
+
+    function shortenLabels() {
+      toc.querySelectorAll('.tocify-item').forEach(function (item) {
+        var fullTitle = item.textContent.trim();
+        var label = labels[fullTitle];
+        if (label) {
+          item.title = fullTitle;
+          item.textContent = label;
+        }
+      });
+    }
+
+    if (toc.querySelector('.tocify-item')) {
+      shortenLabels();
+      return;
+    }
+
+    // Tocify initializes after DOMContentLoaded on the generated report.
+    var observer = new MutationObserver(function () {
+      if (!toc.querySelector('.tocify-item')) return;
+      observer.disconnect();
+      shortenLabels();
+    });
+    observer.observe(toc, { childList: true, subtree: true });
+  }
+
   function init() {
     var home = document.querySelector('.home-editorial');
     var report = document.querySelector('[data-page-kind=report]');
-    if (report) document.body.classList.add('editorial-report');
+    if (report) {
+      document.body.classList.add('editorial-report');
+      refineReportToc();
+    }
     document.body.classList.add(home ? 'editorial-home' : 'editorial-analysis');
     document.querySelectorAll('.navbar-brand').forEach(function (a) { a.setAttribute('aria-label','NYC 311 Explorer home'); });
     if (home) initHomeToc(home);
