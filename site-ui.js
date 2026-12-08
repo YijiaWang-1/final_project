@@ -16,6 +16,14 @@
           var summary = document.createElement('summary'); summary.textContent = 'View R code';
           details.appendChild(summary); node.parentNode.insertBefore(details, node); details.appendChild(node);
         });
+        main.querySelectorAll('pre').forEach(function (pre) {
+        if (pre.closest('details')) return;
+        var box = pre.previousElementSibling;
+        if (box && box.matches('details.analysis-code')) {
+        box.appendChild(pre);
+        box.querySelector('summary').textContent = 'View code & output';
+      }
+    });
         main.querySelectorAll('h3').forEach(function (h) { if (/^graph\s+\d+$/i.test(h.textContent.trim())) h.classList.add('figure-number'); });
         var header = main.querySelector('#header');
         if (header) { var label=document.createElement('div'); label.className='analysis-kicker'; label.textContent=report ? 'NYC / 311   ·   Research report' : 'NYC / 311   ·   Research notebook'; header.insertBefore(label, header.firstChild); }
