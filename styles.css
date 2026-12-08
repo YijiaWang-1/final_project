@@ -222,3 +222,53 @@ a{color:var(--blue);text-underline-offset:4px}a:hover{color:#03405b}a:focus-visi
   font-size: 13px;
   font-weight: 600;
 }
+
+.editorial-report #TOC:before {
+  padding: 0 13px 10px;
+}
+
+.editorial-report #TOC .tocify-header,
+.editorial-report #TOC .tocify-subheader {
+  text-indent: 0;
+}
+
+.editorial-report #TOC .tocify-item {
+  text-indent: 0;
+  text-wrap: balance;
+}
+
+.editorial-report #TOC .tocify-header {
+  margin-bottom: 3px;
+}
+
+.editorial-report #TOC .tocify-header > .tocify-item {
+  padding: 7px 12px 7px 13px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.editorial-report #TOC .tocify-subheader {
+  margin: 2px 0 8px 17px;
+  border-left: 1px solid var(--line);
+}
+
+.editorial-report #TOC .tocify-subheader .tocify-item {
+  padding: 5px 9px 5px 10px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.editorial-report #TOC .tocify-item:hover {
+  color: var(--blue);
+  background: #f4f7f7;
+}
+
+.editorial-report #TOC .tocify-item.active {
+  border-left: 0;
+  box-shadow: inset 2px 0 var(--blue);
+  color: var(--blue);
+  background: #eff5f5;
+  font-weight: 700;
+}
