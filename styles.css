@@ -23,55 +23,51 @@ a{color:var(--blue);text-underline-offset:4px}a:hover{color:#03405b}a:focus-visi
 @media(max-width:900px){.navbar-nav .dropdown-menu{position:static;float:none;box-shadow:none;max-width:100%;min-width:0}.navbar-nav .dropdown-menu>li>a{padding:10px 12px!important;color:var(--ink)!important}.navbar-collapse.in{max-height:calc(100vh - 68px);overflow-y:auto!important}}
 
 
-/* Interactive home hero — reuse the existing 600px-high Leaflet widget.
-   Keep the caption in the layout, outside the interactive map. */
-.hero-visual.hero-interactive {
-  justify-content: center;
-  align-self: stretch;
-  background: #f5fafd;
-  padding: 0;
-  min-width: 0;
+/* Static cover, with a direct link to the existing interactive map. */
+.hero-static-map {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: center;
 }
-.hero-interactive .hero-map-frame {
-  display: block;
-  width: 100%;
-  height: 600px;
-  border: 0;
-  background: #f5fafd;
-  flex: 0 0 600px;
-}
-.hero-interactive figcaption {
+.hero-static-map > img { align-self: center; }
+.hero-static-map figcaption {
   position: static;
   display: flex;
-  align-items: center;
   justify-content: space-between;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 8px 16px;
-  background: #e9efed;
-  border-top: 1px solid #d8ddda;
-  padding: 13px clamp(16px, 2vw, 28px);
-  line-height: 1.5;
+  gap: 12px 18px;
+  padding: 16px clamp(18px, 2.2vw, 34px);
+  border-top: 1px solid rgba(20, 27, 29, .10);
 }
-.hero-map-hint {
-  display: block;
-  margin-top: 4px;
-  font-weight: 400;
-  font-size: 11px;
-  letter-spacing: 0;
+.hero-map-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
-.hero-map-link {
+.hero-map-meta .map-key { font-weight: 500; letter-spacing: 0; }
+.hero-map-cta {
+  display: inline-flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  min-height: 44px;
+  background: var(--ink);
+  color: white !important;
+  text-decoration: none !important;
   font-size: 12px;
   letter-spacing: 0;
-  color: var(--blue);
-  white-space: nowrap;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  font-weight: 650;
+  line-height: 1.4;
+  transition: background-color .18s ease;
 }
-.hero-map-frame:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: -2px;
+.hero-map-cta:hover, .hero-map-cta:focus-visible { background: var(--blue); }
+.home-editorial #map { scroll-margin-top: calc(var(--nav-height) + 20px); }
+@media (max-width: 900px) {
+  .hero-static-map figcaption { padding: 14px var(--gutter); }
 }
-@media(max-width:900px) {
-  .hero-visual.hero-interactive { border-top: 1px solid var(--line); }
-  .hero-interactive figcaption { padding: 12px var(--gutter); }
+@media (max-width: 480px) {
+  .hero-map-cta { width: 100%; }
 }
