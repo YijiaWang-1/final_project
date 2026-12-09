@@ -82,7 +82,7 @@
     scheduleTocUpdate();
   }
 
-  function refineReportToc() {
+  function refinePageToc(isNotebook) {
     var toc = document.getElementById('TOC');
     if (!toc) return;
 
@@ -102,6 +102,21 @@
       'Reproducibility and Project Materials': 'Reproducibility'
     };
 
+    if (isNotebook) Object.assign(labels, {
+      'Data Cleaning and Processing': 'Data Cleaning',
+      'Import and quality checks': 'Import & quality checks',
+      'Analysis variables and request groups': 'Variables & request groups',
+      'Analysis Data Dictionary': 'Data Dictionary',
+      'Access and Reproducibility': 'Access & Reproducibility',
+      'Temporal and Complaint Patterns': 'Trends & Complaints',
+      'Daily Trends by Complaint Type': 'Daily Trends by Type',
+      'Borough-Level Request Distribution': 'Requests by Borough',
+      'Geographic Distribution of Requests by ZIP Code': 'Requests by ZIP Code',
+      'Annual Composition of 311 Requests': 'Annual Complaint Mix',
+      'Service Request Closure Analysis': 'Closure Time Analysis',
+      'Distribution of Closure Time by Borough and Year': 'Closure by Borough & Year'
+    });
+
     function shortenLabels() {
       toc.querySelectorAll('.tocify-item').forEach(function (item) {
         var fullTitle = item.textContent.trim();
@@ -111,6 +126,7 @@
           item.textContent = label;
         }
       });
+      if (isNotebook) bindNotebookToc(toc);
     }
 
     if (toc.querySelector('.tocify-item')) {
@@ -127,16 +143,77 @@
     observer.observe(toc, { childList: true, subtree: true });
   }
 
+  function bindNotebookToc(toc) {
+    var $toc = window.jQuery(toc);
+    var widget = $toc.data('toc-tocify');
+    if (!widget) return;
+
+    var markers = new Map(Array.from(document.querySelectorAll('.toc-content div[data-unique]'))
+      .map(function (marker) { return [marker.dataset.unique, marker]; }));
+    var links = new Map();
+    var legacyTargets = new Map();
+
+    toc.querySelectorAll('li[data-unique]').forEach(function (item) {
+      var marker = markers.get(item.dataset.unique);
+      var heading = marker && marker.nextElementSibling;
+      if (!heading || !heading.matches('h1, h2')) return;
+      var section = heading.parentElement;
+      var id = heading.id || (section.matches('.section[id]') ? section.id : '');
+      if (!id) {
+        id = item.dataset.unique;
+        if (!document.getElementById(id)) marker.id = id;
+      }
+      var link = document.createElement('a');
+      link.className = 'notebook-toc-link';
+      link.href = '#' + encodeURIComponent(id);
+      link.textContent = item.textContent;
+      item.replaceChildren(link);
+      links.set(link, heading);
+      legacyTargets.set(item.dataset.unique, heading);
+    });
+
+    // Keep Tocify's scroll highlighting, but give scrolling a single owner.
+    widget.options.extendPage = false;
+    widget.options.showAndHide = false;
+    widget.options.showAndHideOnScroll = false;
+    widget.options.highlightOffset = 90;
+    toc.querySelectorAll('.tocify-subheader').forEach(function (group) {
+      group.style.removeProperty('display');
+    });
+
+    $toc.off('click.tocify', 'li');
+    toc.addEventListener('click', function (event) {
+      var link = event.target.closest('.notebook-toc-link');
+      var heading = links.get(link);
+      if (!heading || event.button !== 0 || event.metaKey || event.ctrlKey ||
+          event.altKey || event.shiftKey) return;
+
+      event.preventDefault();
+      if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+      heading.scrollIntoView({ block: 'start', behavior: 'instant' });
+    });
+
+    var legacyHash = location.hash.slice(1);
+    if (legacyTargets.has(legacyHash)) {
+      legacyTargets.get(legacyHash).scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
+  }
+
   function init() {
     var home = document.querySelector('.home-editorial');
     var report = document.querySelector('[data-page-kind=report]');
     if (report) {
       document.body.classList.add('editorial-report');
-      refineReportToc();
+      refinePageToc(false);
     }
     document.body.classList.add(home ? 'editorial-home' : 'editorial-analysis');
     document.querySelectorAll('.navbar-brand').forEach(function (a) { a.setAttribute('aria-label','NYC 311 Explorer home'); });
     if (home) initHomeToc(home);
+    var notebook = /(?:^|\/)(?:data_sources|spatial_analysis|temporal_analysis|regression_analysis)\.html$/.test(location.pathname);
+    if (notebook) {
+      document.body.classList.add('editorial-notebook-toc');
+      refinePageToc(true);
+    }
     if (!home) {
       var main = document.querySelector('.toc-content') || document.querySelector('.main-container');
       if (main) {
@@ -173,7 +250,7 @@
     });
     var foot = document.querySelector('.editorial-footer'); if (foot) document.body.appendChild(foot);
     // Handle section links from home after R Markdown's floating TOC has initialized.
-    if (location.hash) window.setTimeout(function () { var target=document.getElementById(decodeURIComponent(location.hash.slice(1))); if(target) target.scrollIntoView({block:'start'}); },350);
+    if (location.hash && !notebook) window.setTimeout(function () { var target=document.getElementById(decodeURIComponent(location.hash.slice(1))); if(target) target.scrollIntoView({block:'start'}); },350);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',init); else init();
 })();
