@@ -1,4 +1,14 @@
 (function () {
+  function jumpToHeading(event, link, target) {
+    if (!target || event.button !== 0 || event.metaKey || event.ctrlKey ||
+        event.altKey || event.shiftKey) return false;
+
+    event.preventDefault();
+    if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+    target.scrollIntoView({ block: 'start', behavior: 'instant' });
+    return true;
+  }
+
   function initHomeToc(home) {
     var labels = {
       'study-intro': ['study', 'The Study'],
@@ -80,6 +90,11 @@
     window.addEventListener('scroll', scheduleTocUpdate, { passive: true });
     window.addEventListener('resize', scheduleTocUpdate);
     scheduleTocUpdate();
+
+    home.addEventListener('click', function (event) {
+      var link = event.target.closest('.home-toc a, .hero-split a[href^="#"]');
+      if (link) jumpToHeading(event, link, document.getElementById(link.hash.slice(1)));
+    });
   }
 
   function refinePageToc(isNotebook) {
@@ -126,7 +141,7 @@
           item.textContent = label;
         }
       });
-      if (isNotebook) bindNotebookToc(toc);
+      bindPageToc(toc);
     }
 
     if (toc.querySelector('.tocify-item')) {
@@ -143,7 +158,7 @@
     observer.observe(toc, { childList: true, subtree: true });
   }
 
-  function bindNotebookToc(toc) {
+  function bindPageToc(toc) {
     var $toc = window.jQuery(toc);
     var widget = $toc.data('toc-tocify');
     if (!widget) return;
@@ -186,12 +201,12 @@
     toc.addEventListener('click', function (event) {
       var link = event.target.closest('.notebook-toc-link');
       var heading = links.get(link);
-      if (!heading || event.button !== 0 || event.metaKey || event.ctrlKey ||
-          event.altKey || event.shiftKey) return;
-
-      event.preventDefault();
-      if (location.hash !== link.hash) history.pushState(null, '', link.hash);
-      heading.scrollIntoView({ block: 'start', behavior: 'instant' });
+      if (jumpToHeading(event, link, heading)) {
+        toc.querySelectorAll('.tocify-item.active').forEach(function (item) {
+          item.classList.remove('active');
+        });
+        link.parentElement.classList.add('active');
+      }
     });
 
     var legacyHash = location.hash.slice(1);
@@ -204,7 +219,7 @@
     var home = document.querySelector('.home-editorial');
     var report = document.querySelector('[data-page-kind=report]');
     if (report) {
-      document.body.classList.add('editorial-report');
+      document.body.classList.add('editorial-report', 'editorial-notebook-toc');
       refinePageToc(false);
     }
     document.body.classList.add(home ? 'editorial-home' : 'editorial-analysis');
@@ -251,7 +266,7 @@
     });
     var foot = document.querySelector('.editorial-footer'); if (foot) document.body.appendChild(foot);
     // Handle section links from home after R Markdown's floating TOC has initialized.
-    if (location.hash && !notebook) window.setTimeout(function () { var target=document.getElementById(decodeURIComponent(location.hash.slice(1))); if(target) target.scrollIntoView({block:'start'}); },350);
+    if (location.hash && !notebook && !home && !report) window.setTimeout(function () { var target=document.getElementById(decodeURIComponent(location.hash.slice(1))); if(target) target.scrollIntoView({block:'start'}); },350);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',init); else init();
 })();
