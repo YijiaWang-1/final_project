@@ -8,10 +8,13 @@ output:
     toc_depth: 2
     toc_float:
       collapsed: false
-      smooth_scroll: true
+      smooth_scroll: false
 ---
 
 <style>
+/* Keep report navigation instant and give the final heading enough scroll room. */
+html { scroll-behavior: auto !important; }
+#references.section { min-height: calc(100vh - 90px); }
 .report-byline {margin: 1.5rem 0 2rem; padding: 1.25rem 0; border-top: 1px solid #a3adad; border-bottom: 1px solid #a3adad;}
 .report-byline .team-label {font-size: .78em; font-weight: 600; letter-spacing: .12em; color: #205a70; margin-bottom: .8rem;}
 .report-byline .team-grid {display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .65rem 1.2rem;}
@@ -139,13 +142,13 @@ We first grouped requests by borough and computed each borough's share of all re
   Manhattan         2,117,301                             20.1%
   Staten Island       399,709                              3.8%
 
-![Figure 1. Total recorded 311 service requests by borough, January 2024--November 9, 2026. Percentages are calculated among requests with known boroughs.](spatial_analysis_files/figure-html/borough_plot-1.png)
+![Figure 1. Total recorded 311 service requests by borough, January 2024--November 9, 2026. Percentages are calculated among requests with known boroughs.](spatial_analysis_files/figure-html/borough_plot-1.png){width=1920 height=1152}
 
 Brooklyn had the highest overall volume, while Staten Island had the lowest. These counts describe reporting volume rather than population-adjusted need.
 
 To investigate local concentrations, request counts were aggregated by incident ZIP code and joined to ZCTA polygons with `sf`. The resulting `leaflet` map uses darker shades to indicate higher request counts. Of the full dataset, 10,429,374 records (99.03%) matched the available boundaries; 95,485 lacked ZIP information and 6,651 had ZIP values that did not match the boundary file.
 
-![Figure 2. Geographic distribution of request volume. Static cover derived from the project's ZIP-level map; see the interactive map for individual counts and the legend.](images/nyc311-zip-cover.svg)
+![Figure 2. Geographic distribution of request volume. Static cover derived from the project's ZIP-level map; see the interactive map for individual counts and the legend.](images/nyc311-zip-cover.svg){width=158 height=150}
 
 ZIP code 10466 in the Bronx had the highest count (278,812), followed by 11226 in Brooklyn (165,246). Eight of the ten highest-volume ZIP codes were in the Bronx, despite Brooklyn leading at the borough level. Examining geographic patterns at both scales therefore provides a more detailed picture than a borough-only analysis.
 
@@ -165,13 +168,13 @@ Because November and December 2026 are not fully observed, annual comparisons us
   2026                   3,337,571             304                   10,979                  10.60%
   -------------------------------------------------------------------------------------------------
 
-![Figure 3. Annual request totals for comparable January--October periods.](temporal_analysis_files/figure-html/annual_plot-1.png)
+![Figure 3. Annual request totals for comparable January--October periods.](temporal_analysis_files/figure-html/annual_plot-1.png){width=1920 height=1152}
 
 Request counts increased by approximately 17.15% between 2024 and 2026. The increase in average daily volume indicates that the overall growth is not merely a consequence of differences in the number of calendar days.
 
 For monthly analysis, we divided the total number of requests in each complete month by the number of observed days. This avoids interpreting February's shorter duration as evidence of lower daily demand. February 2024 had the lowest daily average of that year (8,291), whereas September 2024 had the highest (10,223). February 2026 reached approximately 11,950 requests per day, the highest monthly average in the available data. In every month from January through October, the 2026 daily average exceeded both earlier years.
 
-![Figure 4. Average daily request volume by month and year. The 2026 line ends in October because November is incomplete.](temporal_analysis_files/figure-html/monthly_plot-1.png)
+![Figure 4. Average daily request volume by month and year. The 2026 line ends in October because November is incomplete.](temporal_analysis_files/figure-html/monthly_plot-1.png){width=1920 height=1152}
 
 The monthly patterns vary across years, suggesting that overall seasonality may reflect a mixture of complaint-specific patterns rather than a single common annual cycle.
 
@@ -179,11 +182,11 @@ The monthly patterns vary across years, suggesting that overall seasonality may 
 
 Across complete months, Monday had the highest average daily count (10,749), while Saturday had the lowest (9,197). Weekdays averaged 10,411 requests per day and weekends averaged 9,305, a difference of approximately 10.62% relative to weekdays.
 
-![Figure 5. Average daily requests by day of the week, using complete months.](temporal_analysis_files/figure-html/weekday_plot-1.png)
+![Figure 5. Average daily requests by day of the week, using complete months.](temporal_analysis_files/figure-html/weekday_plot-1.png){width=1920 height=1152}
 
 Of 10,448,640 records from complete months, the temporal analysis excluded 1,457 with missing creation timestamps for hourly summaries. The valid records were grouped by local creation hour. The lowest share occurred at 4 a.m. (1.16%), and the largest at 10 a.m. (628,409 requests, 6.02%). Volumes declined through the afternoon with a smaller late-evening increase.
 
-![Figure 6. Distribution of requests by hour of day among valid creation timestamps in complete months.](temporal_analysis_files/figure-html/hourly_plot-1.png)
+![Figure 6. Distribution of requests by hour of day among valid creation timestamps in complete months.](temporal_analysis_files/figure-html/hourly_plot-1.png){width=1920 height=1152}
 
 We combined weekday and hour into a 7-by-24 interactive heatmap. Counts in each cell were divided by the number of observed days of the corresponding weekday. Tuesday at 9 a.m. averaged approximately 697 requests; Thursday at 3 a.m. averaged about 99. Although weekends had lower overall daily volume, Saturday at 10 p.m. averaged about 643 and Sunday at midnight about 566. These local peaks are less visible in separate weekday and hourly summaries.
 
@@ -234,7 +237,7 @@ For borough-by-year comparisons, we restricted to eligible closed requests with 
   Staten Island                     12.2                 13.9                 11.7
   --------------------------------------------------------------------------------
 
-![Figure 7. Closure-time distributions by borough and year for eligible January--October closed requests. The plot uses a log1p scale; the table reports medians in original hours.](spatial_analysis_files/figure-html/closure_boxplot-1.png)
+![Figure 7. Closure-time distributions by borough and year for eligible January--October closed requests. The plot uses a log1p scale; the table reports medians in original hours.](spatial_analysis_files/figure-html/closure_boxplot-1.png){width=2304 height=960}
 
 Queens had the shortest median in all three years. Manhattan's median increased continuously, from 6.98 hours in 2024 to 10.30 hours in 2026, an increase of approximately 47.6%. Four boroughs had longer medians in 2026 than in 2025; Staten Island was the exception, decreasing from 13.9 to 11.7 hours. Brooklyn had the largest total request count but not the longest median closure time, suggesting that volume alone is insufficient to describe observed closure patterns.
 
@@ -274,9 +277,9 @@ All predictors are categorical. Queens is the borough reference; the remaining r
 
 ## Exploratory comparisons
 
-![Figure 8. Complaint composition within each borough in the eligible regression sample.](regression_analysis_files/figure-html/fig1b-1.png)
+![Figure 8. Complaint composition within each borough in the eligible regression sample.](regression_analysis_files/figure-html/fig1b-1.png){width=1920 height=1152}
 
-![Figure 9. Observed 24-hour closure rates by borough and complaint group.](regression_analysis_files/figure-html/unnamed-chunk-5-1.png)
+![Figure 9. Observed 24-hour closure rates by borough and complaint group.](regression_analysis_files/figure-html/unnamed-chunk-5-1.png){width=1344 height=960}
 
 These comparisons motivate adjustment for complaint composition. The eight broad groups provide a consistent set of categories across boroughs, but may conceal differences in severity, specific complaint labels and agency procedures. The regression assesses average modeled associations, not a separate borough effect for every complaint group.
 
@@ -292,7 +295,7 @@ These comparisons motivate adjustment for complaint composition. The eight broad
 
 *Table: Borough odds ratios relative to Queens. Quasibinomial confidence intervals are shown at the precision available in the regression output.*
 
-![Figure 10. Crude and adjusted borough odds ratios. The figure displays conventional binomial intervals; the quasibinomial intervals in the table better reflect extra-binomial variation under the sensitivity model.](regression_analysis_files/figure-html/fig2-1.png)
+![Figure 10. Crude and adjusted borough odds ratios. The figure displays conventional binomial intervals; the quasibinomial intervals in the table better reflect extra-binomial variation under the sensitivity model.](regression_analysis_files/figure-html/fig2-1.png){width=1728 height=1056}
 
 All four non-reference boroughs had lower crude odds of closure within 24 hours than Queens. After adjustment for complaint group, the estimated associations for the Bronx and Staten Island reversed direction. Adding calendar predictors produced comparatively small further changes. In Model 3, Brooklyn and Manhattan had estimated odds 12.9% and 23.5% lower than Queens, respectively; Staten Island and the Bronx had estimated odds approximately 12% higher. These are odds comparisons, not percentage-point changes in probabilities. Differences between crude and adjusted odds ratios cannot be attributed entirely to confounding because odds ratios are non-collapsible.
 
@@ -310,7 +313,7 @@ For each borough, we predicted closure probabilities under Model 3 using the sam
 
 *Probabilities are rounded to whole percentages in the source output; differences are computed from the unrounded standardized probabilities and reported in percentage points (pp).*
 
-![Figure 11. Observed and standardized probabilities of closure within 24 hours.](regression_analysis_files/figure-html/fig3-1.png)
+![Figure 11. Observed and standardized probabilities of closure within 24 hours.](regression_analysis_files/figure-html/fig3-1.png){width=1344 height=960}
 
 Standardization narrowed the range of estimated probabilities from approximately 56–66% to 58–62%. This illustrates that the observed composition of requests matters when interpreting geographic differences. The standardized quantities are point estimates, not causal effects; uncertainty intervals for these probabilities were not calculated in the current analysis.
 
