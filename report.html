@@ -396,6 +396,9 @@ Closure Patterns | 2024–2026</h3>
 
 
 <style>
+/* Keep report navigation instant and give the final heading enough scroll room. */
+html { scroll-behavior: auto !important; }
+#references.section { min-height: calc(100vh - 90px); }
 .report-byline {margin: 1.5rem 0 2rem; padding: 1.25rem 0; border-top: 1px solid #a3adad; border-bottom: 1px solid #a3adad;}
 .report-byline .team-label {font-size: .78em; font-weight: 600; letter-spacing: .12em; color: #205a70; margin-bottom: .8rem;}
 .report-byline .team-grid {display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .65rem 1.2rem;}
@@ -763,7 +766,7 @@ requests, 8,975 (0.085%) lacked a borough label. The remaining
 </tbody>
 </table>
 <div class="float">
-<img src="spatial_analysis_files/figure-html/borough_plot-1.png"
+<img src="spatial_analysis_files/figure-html/borough_plot-1.png" width="1920" height="1152"
 alt="Figure 1. Total recorded 311 service requests by borough, January 2024–November 9, 2026. Percentages are calculated among requests with known boroughs." />
 <div class="figcaption">Figure 1. Total recorded 311 service requests by
 borough, January 2024–November 9, 2026. Percentages are calculated among
@@ -779,7 +782,7 @@ higher request counts. Of the full dataset, 10,429,374 records (99.03%)
 matched the available boundaries; 95,485 lacked ZIP information and
 6,651 had ZIP values that did not match the boundary file.</p>
 <div class="float">
-<img src="images/nyc311-zip-cover.svg"
+<img src="images/nyc311-zip-cover.svg" width="158" height="150"
 alt="Figure 2. Geographic distribution of request volume. Static cover derived from the project’s ZIP-level map; see the interactive map for individual counts and the legend." />
 <div class="figcaption">Figure 2. Geographic distribution of request
 volume. Static cover derived from the project’s ZIP-level map; see the
@@ -844,7 +847,7 @@ average number of requests per day.</p>
 </tbody>
 </table>
 <div class="float">
-<img src="temporal_analysis_files/figure-html/annual_plot-1.png"
+<img src="temporal_analysis_files/figure-html/annual_plot-1.png" width="1920" height="1152"
 alt="Figure 3. Annual request totals for comparable January–October periods." />
 <div class="figcaption">Figure 3. Annual request totals for comparable
 January–October periods.</div>
@@ -862,7 +865,7 @@ approximately 11,950 requests per day, the highest monthly average in
 the available data. In every month from January through October, the
 2026 daily average exceeded both earlier years.</p>
 <div class="float">
-<img src="temporal_analysis_files/figure-html/monthly_plot-1.png"
+<img src="temporal_analysis_files/figure-html/monthly_plot-1.png" width="1920" height="1152"
 alt="Figure 4. Average daily request volume by month and year. The 2026 line ends in October because November is incomplete." />
 <div class="figcaption">Figure 4. Average daily request volume by month
 and year. The 2026 line ends in October because November is
@@ -879,7 +882,7 @@ than a single common annual cycle.</p>
 10,411 requests per day and weekends averaged 9,305, a difference of
 approximately 10.62% relative to weekdays.</p>
 <div class="float">
-<img src="temporal_analysis_files/figure-html/weekday_plot-1.png"
+<img src="temporal_analysis_files/figure-html/weekday_plot-1.png" width="1920" height="1152"
 alt="Figure 5. Average daily requests by day of the week, using complete months." />
 <div class="figcaption">Figure 5. Average daily requests by day of the
 week, using complete months.</div>
@@ -891,7 +894,7 @@ occurred at 4 a.m. (1.16%), and the largest at 10 a.m. (628,409
 requests, 6.02%). Volumes declined through the afternoon with a smaller
 late-evening increase.</p>
 <div class="float">
-<img src="temporal_analysis_files/figure-html/hourly_plot-1.png"
+<img src="temporal_analysis_files/figure-html/hourly_plot-1.png" width="1920" height="1152"
 alt="Figure 6. Distribution of requests by hour of day among valid creation timestamps in complete months." />
 <div class="figcaption">Figure 6. Distribution of requests by hour of
 day among valid creation timestamps in complete months.</div>
@@ -1073,7 +1076,7 @@ not removed from the calculation of summaries.</p>
 </tbody>
 </table>
 <div class="float">
-<img src="spatial_analysis_files/figure-html/closure_boxplot-1.png"
+<img src="spatial_analysis_files/figure-html/closure_boxplot-1.png" width="2304" height="960"
 alt="Figure 7. Closure-time distributions by borough and year for eligible January–October closed requests. The plot uses a log1p scale; the table reports medians in original hours." />
 <div class="figcaption">Figure 7. Closure-time distributions by borough
 and year for eligible January–October closed requests. The plot uses a
@@ -1201,13 +1204,13 @@ contrast across the included categories and calendar strata.</p>
 <div id="exploratory-comparisons" class="section level2">
 <h2>Exploratory comparisons</h2>
 <div class="float">
-<img src="regression_analysis_files/figure-html/fig1b-1.png"
+<img src="regression_analysis_files/figure-html/fig1b-1.png" width="1920" height="1152"
 alt="Figure 8. Complaint composition within each borough in the eligible regression sample." />
 <div class="figcaption">Figure 8. Complaint composition within each
 borough in the eligible regression sample.</div>
 </div>
 <div class="float">
-<img src="regression_analysis_files/figure-html/unnamed-chunk-5-1.png"
+<img src="regression_analysis_files/figure-html/unnamed-chunk-5-1.png" width="1344" height="960"
 alt="Figure 9. Observed 24-hour closure rates by borough and complaint group." />
 <div class="figcaption">Figure 9. Observed 24-hour closure rates by
 borough and complaint group.</div>
@@ -1280,7 +1283,7 @@ group.</p>
 confidence intervals are shown at the precision available in the
 regression output.</em></p>
 <div class="float">
-<img src="regression_analysis_files/figure-html/fig2-1.png"
+<img src="regression_analysis_files/figure-html/fig2-1.png" width="1728" height="1056"
 alt="Figure 10. Crude and adjusted borough odds ratios. The figure displays conventional binomial intervals; the quasibinomial intervals in the table better reflect extra-binomial variation under the sensitivity model." />
 <div class="figcaption">Figure 10. Crude and adjusted borough odds
 ratios. The figure displays conventional binomial intervals; the
@@ -1358,7 +1361,7 @@ distribution.</p>
 output; differences are computed from the unrounded standardized
 probabilities and reported in percentage points (pp).</em></p>
 <div class="float">
-<img src="regression_analysis_files/figure-html/fig3-1.png"
+<img src="regression_analysis_files/figure-html/fig3-1.png" width="1344" height="960"
 alt="Figure 11. Observed and standardized probabilities of closure within 24 hours." />
 <div class="figcaption">Figure 11. Observed and standardized
 probabilities of closure within 24 hours.</div>
@@ -1541,7 +1544,7 @@ reference.</li>
 </div>
 
 <footer class="editorial-footer"><div class="footer-inner"><div><a class="footer-brand" href="index.html">NYC / 311</a><p>Columbia University · P8105 Data Science I<br>Fall 2026 · Student research project</p></div><div class="footer-links"><a href="data_sources.html">Data &amp; methods</a><a href="proposal.html">Research proposal</a><a href="https://github.com/YijiaWang-1/final_project">GitHub repository</a><a href="index.html#team">Research team</a></div></div><div class="footer-bottom">Not an official NYC government website. &nbsp; · &nbsp; Study snapshot: Jan 2024–Nov 9, 2026.</div></footer>
-<script src="site-ui.js?v=instant-toc"></script>
+<script src="site-ui.js?v=report-stable-jump"></script>
 
 
 </div>
@@ -1598,10 +1601,12 @@ $(document).ready(function ()  {
         return text.replace(/[.\\/?&!#<>]/g, '').replace(/\s/g, '_');
       },
       ignoreSelector: ".toc-ignore",
-      scrollTo: 0
+      scrollTo: 90
     };
     options.showAndHide = false;
-    options.smoothScroll = true;
+    options.smoothScroll = false;
+    options.history = false;
+    options.extendPage = false;
 
     // tocify
     var toc = $("#TOC").tocify(options).data("toc-tocify");
