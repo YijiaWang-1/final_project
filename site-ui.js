@@ -157,8 +157,9 @@
       var marker = markers.get(item.dataset.unique);
       var heading = marker && marker.nextElementSibling;
       if (!heading || !heading.matches('h1, h2')) return;
-      var section = heading.parentElement;
-      var id = heading.id || (section.matches('.section[id]') ? section.id : '');
+      // The data page wraps some headings alongside their code toggle.
+      var section = heading.closest('.section[id]');
+      var id = heading.id || (section && section.id);
       if (!id) {
         id = item.dataset.unique;
         if (!document.getElementById(id)) marker.id = id;
